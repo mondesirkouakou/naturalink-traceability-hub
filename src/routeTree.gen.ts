@@ -9,15 +9,37 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as StatsRouteImport } from './routes/stats'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as NfcRouteImport } from './routes/nfc'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
 import { Route as ProducersIndexRouteImport } from './routes/producers.index'
 import { Route as ProductsNewRouteImport } from './routes/products.new'
+import { Route as ProductsIdRouteImport } from './routes/products.$id'
 import { Route as ProducersNewRouteImport } from './routes/producers.new'
 import { Route as ProducersIdRouteImport } from './routes/producers.$id'
+import { Route as ProductsIdStepsRouteImport } from './routes/products.$id.steps'
+import { Route as ProductsIdPreviewRouteImport } from './routes/products.$id.preview'
+import { Route as ProductsIdNfcRouteImport } from './routes/products.$id.nfc'
 
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NfcRoute = NfcRouteImport.update({
+  id: '/nfc',
+  path: '/nfc',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -48,6 +70,11 @@ const ProductsNewRoute = ProductsNewRouteImport.update({
   path: '/products/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductsIdRoute = ProductsIdRouteImport.update({
+  id: '/products/$id',
+  path: '/products/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProducersNewRoute = ProducersNewRouteImport.update({
   id: '/producers/new',
   path: '/producers/new',
@@ -58,37 +85,73 @@ const ProducersIdRoute = ProducersIdRouteImport.update({
   path: '/producers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductsIdStepsRoute = ProductsIdStepsRouteImport.update({
+  id: '/steps',
+  path: '/steps',
+  getParentRoute: () => ProductsIdRoute,
+} as any)
+const ProductsIdPreviewRoute = ProductsIdPreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => ProductsIdRoute,
+} as any)
+const ProductsIdNfcRoute = ProductsIdNfcRouteImport.update({
+  id: '/nfc',
+  path: '/nfc',
+  getParentRoute: () => ProductsIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/nfc': typeof NfcRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
+  '/products/$id': typeof ProductsIdRouteWithChildren
   '/products/new': typeof ProductsNewRoute
   '/producers/': typeof ProducersIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/products/$id/nfc': typeof ProductsIdNfcRoute
+  '/products/$id/preview': typeof ProductsIdPreviewRoute
+  '/products/$id/steps': typeof ProductsIdStepsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/nfc': typeof NfcRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
+  '/products/$id': typeof ProductsIdRouteWithChildren
   '/products/new': typeof ProductsNewRoute
   '/producers': typeof ProducersIndexRoute
   '/products': typeof ProductsIndexRoute
+  '/products/$id/nfc': typeof ProductsIdNfcRoute
+  '/products/$id/preview': typeof ProductsIdPreviewRoute
+  '/products/$id/steps': typeof ProductsIdStepsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/nfc': typeof NfcRoute
+  '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
+  '/products/$id': typeof ProductsIdRouteWithChildren
   '/products/new': typeof ProductsNewRoute
   '/producers/': typeof ProducersIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/products/$id/nfc': typeof ProductsIdNfcRoute
+  '/products/$id/preview': typeof ProductsIdPreviewRoute
+  '/products/$id/steps': typeof ProductsIdStepsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,39 +159,64 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/login'
+    | '/nfc'
+    | '/settings'
+    | '/stats'
     | '/producers/$id'
     | '/producers/new'
+    | '/products/$id'
     | '/products/new'
     | '/producers/'
     | '/products/'
+    | '/products/$id/nfc'
+    | '/products/$id/preview'
+    | '/products/$id/steps'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/dashboard'
     | '/login'
+    | '/nfc'
+    | '/settings'
+    | '/stats'
     | '/producers/$id'
     | '/producers/new'
+    | '/products/$id'
     | '/products/new'
     | '/producers'
     | '/products'
+    | '/products/$id/nfc'
+    | '/products/$id/preview'
+    | '/products/$id/steps'
   id:
     | '__root__'
     | '/'
     | '/dashboard'
     | '/login'
+    | '/nfc'
+    | '/settings'
+    | '/stats'
     | '/producers/$id'
     | '/producers/new'
+    | '/products/$id'
     | '/products/new'
     | '/producers/'
     | '/products/'
+    | '/products/$id/nfc'
+    | '/products/$id/preview'
+    | '/products/$id/steps'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
+  NfcRoute: typeof NfcRoute
+  SettingsRoute: typeof SettingsRoute
+  StatsRoute: typeof StatsRoute
   ProducersIdRoute: typeof ProducersIdRoute
   ProducersNewRoute: typeof ProducersNewRoute
+  ProductsIdRoute: typeof ProductsIdRouteWithChildren
   ProductsNewRoute: typeof ProductsNewRoute
   ProducersIndexRoute: typeof ProducersIndexRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
@@ -136,6 +224,27 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nfc': {
+      id: '/nfc'
+      path: '/nfc'
+      fullPath: '/nfc'
+      preLoaderRoute: typeof NfcRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -178,6 +287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/products/$id': {
+      id: '/products/$id'
+      path: '/products/$id'
+      fullPath: '/products/$id'
+      preLoaderRoute: typeof ProductsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/producers/new': {
       id: '/producers/new'
       path: '/producers/new'
@@ -192,15 +308,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProducersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/products/$id/steps': {
+      id: '/products/$id/steps'
+      path: '/steps'
+      fullPath: '/products/$id/steps'
+      preLoaderRoute: typeof ProductsIdStepsRouteImport
+      parentRoute: typeof ProductsIdRoute
+    }
+    '/products/$id/preview': {
+      id: '/products/$id/preview'
+      path: '/preview'
+      fullPath: '/products/$id/preview'
+      preLoaderRoute: typeof ProductsIdPreviewRouteImport
+      parentRoute: typeof ProductsIdRoute
+    }
+    '/products/$id/nfc': {
+      id: '/products/$id/nfc'
+      path: '/nfc'
+      fullPath: '/products/$id/nfc'
+      preLoaderRoute: typeof ProductsIdNfcRouteImport
+      parentRoute: typeof ProductsIdRoute
+    }
   }
 }
+
+interface ProductsIdRouteChildren {
+  ProductsIdNfcRoute: typeof ProductsIdNfcRoute
+  ProductsIdPreviewRoute: typeof ProductsIdPreviewRoute
+  ProductsIdStepsRoute: typeof ProductsIdStepsRoute
+}
+
+const ProductsIdRouteChildren: ProductsIdRouteChildren = {
+  ProductsIdNfcRoute: ProductsIdNfcRoute,
+  ProductsIdPreviewRoute: ProductsIdPreviewRoute,
+  ProductsIdStepsRoute: ProductsIdStepsRoute,
+}
+
+const ProductsIdRouteWithChildren = ProductsIdRoute._addFileChildren(
+  ProductsIdRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
+  NfcRoute: NfcRoute,
+  SettingsRoute: SettingsRoute,
+  StatsRoute: StatsRoute,
   ProducersIdRoute: ProducersIdRoute,
   ProducersNewRoute: ProducersNewRoute,
+  ProductsIdRoute: ProductsIdRouteWithChildren,
   ProductsNewRoute: ProductsNewRoute,
   ProducersIndexRoute: ProducersIndexRoute,
   ProductsIndexRoute: ProductsIndexRoute,
