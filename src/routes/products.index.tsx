@@ -1,0 +1,173 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ProtectedShell } from "@/components/layout/ProtectedShell";
+import { PageHeader, EmptyState } from "@/components/ui-kit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { StatusBadge } from "@/components/StatusBadge";
+import { NfcChip } from "@/components/NfcChip";
+import {
+  Plus, Search, LayoutGrid, List, MoreHorizontal, Eye, Pencil, Copy, Archive, Radio, Package,
+} from "lucide-react";
+import { CATEGORIES, products, getProducer } from "@/lib/mock-data";
+import { useMemo, useState } from "react";
+import { format } from "date-fns";
+
+export const Route = createFileRoute("/products/")({
+  head: () => ({ meta: [{ title: "Produits — Naturalink" }] }),
+  component: () => <ProtectedShell><ProductsPage /></ProtectedShell>,
+});
+
+function ProductsPage() {
+  const [view, setView] = useState<"grid" | "table">("grid");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("all");
+  const [category, setCategory] = useState("all");
+
+  const filtered = useMemo(() => products.filter((p) =>
+    (status === "all" || p.status === status) &&
+    (category === "all" || p.category === category) &&
+    (p.name.toLowerCase().includes(q.toLowerCase()) || (getProducer(p.producerId)?.name ?? "").toLowerCase().includes(q.toLowerCase()))
+  ), [q, status, category]);
+
+  return (
+    <>
+      <PageHeader
+        title="Produits"
+        description={`${products.length} produits référencés sur Naturalink.`}
+        actions={
+          <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
+            <Link to="/products/new"><Plus size={16} className="mr-1.5" />Nouveau Produit</Link>
+          </Button>
+        }
+      />
+
+      <div className="rounded-xl border bg-card shadow-sm">
+        <div className="p-4 border-b flex flex-col lg:flex-row gap-3 lg:items-center">
+          <div className="relative flex-1 max-w-md">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un produit ou un producteur…" className="pl-9" />
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="w-40"><SelectValue placeholder="Statut" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous statuts</SelectItem>
+                <SelectItem value="Actif">Actif</SelectItem>
+                <SelectItem value="Brouillon">Brouillon</SelectItem>
+                <SelectItem value="Archivé">Archivé</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="w-40"><SelectValue placeholder="Catégorie" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes catégories</SelectItem>
+                {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <div className="ml-auto flex border rounded-md overflow-hidden">
+              <button onClick={() => setView("grid")}
+                className={`px-2.5 py-2 ${view === "grid" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}><LayoutGrid size={15} /></button>
+              <button onClick={() => setView("table")}
+                className={`px-2.5 py-2 ${view === "table" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}><List size={15} /></button>
+            </div>
+          </div>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="p-6">
+            <EmptyState icon={<Package size={28} />} title="Aucun produit"
+              description="Ajustez vos filtres ou créez un premier produit."
+              action={<Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground"><Link to="/products/new"><Plus size={16} className="mr-1.5" />Nouveau Produit</Link></Button>}
+            />
+          </div>
+        ) : view === "grid" ? (
+          <div className="p-4 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {filtered.map((p) => {
+              const prod = getProducer(p.producerId);
+              return (
+                <div key={p.id} className="group rounded-xl border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-primary/30 transition">
+                  <Link to="/products/$id" params={{ id: p.id }} className="block aspect-video overflow-hidden">
+                    <img src={p.mainPhoto} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                  </Link>
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link to="/products/$id" params={{ id: p.id }} className="font-semibold text-sm hover:text-primary line-clamp-1">{p.name}</Link>
+                      <StatusBadge status={p.status} />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">{prod?.name}</p>
+                    <div className="mt-3 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                          <Radio size={11} className="text-accent" />{p.scans} scans
+                        </span>
+                      </div>
+                      <NfcChip />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16">Photo</TableHead>
+                <TableHead>Nom</TableHead>
+                <TableHead>Producteur</TableHead>
+                <TableHead>Catégorie</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead>Scans</TableHead>
+                <TableHead>Modifié</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((p) => {
+                const prod = getProducer(p.producerId);
+                return (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <div className="h-10 w-12 rounded overflow-hidden">
+                        <img src={p.mainPhoto} alt={p.name} className="w-full h-full object-cover" />
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Link to="/products/$id" params={{ id: p.id }} className="font-medium hover:text-primary">{p.name}</Link>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{prod?.name}</TableCell>
+                    <TableCell><span className="text-xs px-2 py-0.5 rounded-full bg-muted">{p.category}</span></TableCell>
+                    <TableCell><StatusBadge status={p.status} /></TableCell>
+                    <TableCell className="font-medium">{p.scans}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{format(new Date(p.updatedAt), "dd/MM/yyyy")}</TableCell>
+                    <TableCell className="text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal size={16} /></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem asChild><Link to="/products/$id" params={{ id: p.id }}><Eye size={14} className="mr-2" />Voir</Link></DropdownMenuItem>
+                          <DropdownMenuItem asChild><Link to="/products/$id" params={{ id: p.id }}><Pencil size={14} className="mr-2" />Modifier</Link></DropdownMenuItem>
+                          <DropdownMenuItem><Copy size={14} className="mr-2" />Dupliquer</DropdownMenuItem>
+                          <DropdownMenuItem asChild><Link to="/products/$id/nfc" params={{ id: p.id }}><Radio size={14} className="mr-2" />Lien NFC</Link></DropdownMenuItem>
+                          <DropdownMenuItem className="text-destructive"><Archive size={14} className="mr-2" />Archiver</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </>
+  );
+}
