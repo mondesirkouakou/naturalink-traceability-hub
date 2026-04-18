@@ -10,11 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProducersIndexRouteImport } from './routes/producers.index'
+import { Route as ProducersNewRouteImport } from './routes/producers.new'
+import { Route as ProducersIdRouteImport } from './routes/producers.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -22,31 +31,81 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProducersIndexRoute = ProducersIndexRouteImport.update({
+  id: '/producers/',
+  path: '/producers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProducersNewRoute = ProducersNewRouteImport.update({
+  id: '/producers/new',
+  path: '/producers/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProducersIdRoute = ProducersIdRouteImport.update({
+  id: '/producers/$id',
+  path: '/producers/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/producers/$id': typeof ProducersIdRoute
+  '/producers/new': typeof ProducersNewRoute
+  '/producers/': typeof ProducersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/producers/$id': typeof ProducersIdRoute
+  '/producers/new': typeof ProducersNewRoute
+  '/producers': typeof ProducersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/producers/$id': typeof ProducersIdRoute
+  '/producers/new': typeof ProducersNewRoute
+  '/producers/': typeof ProducersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/login'
+    | '/producers/$id'
+    | '/producers/new'
+    | '/producers/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login'
-  id: '__root__' | '/' | '/login'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/login'
+    | '/producers/$id'
+    | '/producers/new'
+    | '/producers'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/login'
+    | '/producers/$id'
+    | '/producers/new'
+    | '/producers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
+  ProducersIdRoute: typeof ProducersIdRoute
+  ProducersNewRoute: typeof ProducersNewRoute
+  ProducersIndexRoute: typeof ProducersIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +117,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -65,12 +131,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/producers/': {
+      id: '/producers/'
+      path: '/producers'
+      fullPath: '/producers/'
+      preLoaderRoute: typeof ProducersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/producers/new': {
+      id: '/producers/new'
+      path: '/producers/new'
+      fullPath: '/producers/new'
+      preLoaderRoute: typeof ProducersNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/producers/$id': {
+      id: '/producers/$id'
+      path: '/producers/$id'
+      fullPath: '/producers/$id'
+      preLoaderRoute: typeof ProducersIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
+  ProducersIdRoute: ProducersIdRoute,
+  ProducersNewRoute: ProducersNewRoute,
+  ProducersIndexRoute: ProducersIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

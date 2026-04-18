@@ -1,0 +1,120 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ProtectedShell } from "@/components/layout/ProtectedShell";
+import { PageHeader, EmptyState } from "@/components/ui-kit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search, Sprout, Eye, Pencil, Archive, MapPin } from "lucide-react";
+import { producers, getProductsByProducer } from "@/lib/mock-data";
+import { useMemo, useState } from "react";
+import { format } from "date-fns";
+
+export const Route = createFileRoute("/producers/")({
+  head: () => ({ meta: [{ title: "Producteurs — Naturalink" }] }),
+  component: () => <ProtectedShell><ProducersPage /></ProtectedShell>,
+});
+
+function ProducersPage() {
+  const [q, setQ] = useState("");
+  const [country, setCountry] = useState<string>("all");
+
+  const countries = useMemo(() => ["all", ...Array.from(new Set(producers.map((p) => p.country)))], []);
+  const filtered = useMemo(() =>
+    producers.filter((p) =>
+      (country === "all" || p.country === country) &&
+      (p.name.toLowerCase().includes(q.toLowerCase()) || p.region.toLowerCase().includes(q.toLowerCase()))
+    ), [q, country]);
+
+  return (
+    <>
+      <PageHeader
+        title="Producteurs"
+        description={`${producers.length} producteurs partenaires Naturalink.`}
+        actions={
+          <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
+            <Link to="/producers/new"><Plus size={16} className="mr-1.5" />Nouveau Producteur</Link>
+          </Button>
+        }
+      />
+
+      <div className="rounded-xl border bg-card shadow-sm">
+        <div className="p-4 border-b flex flex-col md:flex-row gap-3 md:items-center">
+          <div className="relative flex-1 max-w-md">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un producteur ou une région…" className="pl-9" />
+          </div>
+          <Select value={country} onValueChange={setCountry}>
+            <SelectTrigger className="w-full md:w-56"><SelectValue placeholder="Pays" /></SelectTrigger>
+            <SelectContent>
+              {countries.map((c) => <SelectItem key={c} value={c}>{c === "all" ? "Tous les pays" : c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="p-6">
+            <EmptyState icon={<Sprout size={28} />} title="Aucun producteur trouvé" description="Essayez un autre filtre ou créez un nouveau producteur." />
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16">Photo</TableHead>
+                <TableHead>Nom</TableHead>
+                <TableHead>Région</TableHead>
+                <TableHead>Pays</TableHead>
+                <TableHead>Produits</TableHead>
+                <TableHead>Inscription</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((p) => (
+                <TableRow key={p.id} className="group">
+                  <TableCell>
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={p.photo} />
+                      <AvatarFallback>{p.name[0]}</AvatarFallback>
+                    </Avatar>
+                  </TableCell>
+                  <TableCell>
+                    <Link to="/producers/$id" params={{ id: p.id }} className="font-medium hover:text-primary">
+                      {p.name}
+                    </Link>
+                    <p className="text-xs text-muted-foreground line-clamp-1 max-w-xs">{p.description}</p>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1 text-sm">
+                      <MapPin size={12} className="text-accent" />{p.region}
+                    </span>
+                  </TableCell>
+                  <TableCell><Badge variant="outline" className="border-primary/30 text-primary">{p.country}</Badge></TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
+                      {getProductsByProducer(p.id).length} produit{getProductsByProducer(p.id).length > 1 ? "s" : ""}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{format(new Date(p.createdAt), "dd/MM/yyyy")}</TableCell>
+                  <TableCell className="text-right">
+                    <div className="inline-flex gap-1 opacity-70 group-hover:opacity-100 transition">
+                      <Button asChild variant="ghost" size="icon"><Link to="/producers/$id" params={{ id: p.id }}><Eye size={15} /></Link></Button>
+                      <Button asChild variant="ghost" size="icon"><Link to="/producers/$id" params={{ id: p.id }}><Pencil size={15} /></Link></Button>
+                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Archive size={15} /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
+    </>
+  );
+}
