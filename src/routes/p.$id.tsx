@@ -20,6 +20,7 @@ export const Route = createFileRoute("/p/$id")({
 
 function PublicProductPage() {
   const { id } = Route.useParams();
+  const [producerOpen, setProducerOpen] = useState(false);
 
   const { data: product, isLoading, isError } = useQuery({
     queryKey: ["public-product", id],
@@ -73,7 +74,6 @@ function PublicProductPage() {
   }
 
   const producer = product.producers as any;
-  const [producerOpen, setProducerOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
