@@ -9,13 +9,19 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Sprout, Eye, Pencil, Archive, MapPin, Loader2 } from "lucide-react";
+import { Plus, Search, Sprout, Eye, Pencil, MapPin, Loader2, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { listProducers } from "@/lib/api/producers";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { listProducers, deleteProducer } from "@/lib/api/producers";
+import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
 import type { Producer } from "@/lib/database.types";
 
 export const Route = createFileRoute("/producers/")({
@@ -28,17 +34,36 @@ function ProducersPage() {
     queryKey: ["producers"],
     queryFn: listProducers,
   });
-  
-  const dbProducers = (rawProducers || []) as Producer[];
+
+  const dbProducers = (rawProducers || []) as any[];
 
   const [q, setQ] = useState("");
   const [country, setCountry] = useState<string>("all");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "Super Admin";
+  const qc = useQueryClient();
+
+  const deleteMut = useMutation({
+    mutationFn: deleteProducer,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["producers"] });
+      toast.success("Producteur supprimé");
+      setDeleteId(null);
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
 
   const countries = useMemo(() => ["all", ...Array.from(new Set(dbProducers.map((p) => p.country)))], [dbProducers]);
   const filtered = useMemo(() =>
     dbProducers.filter((p) =>
       (country === "all" || p.country === country) &&
-      ((p.name || "").toLowerCase().includes(q.toLowerCase()) || (p.region || "").toLowerCase().includes(q.toLowerCase()))
+      (
+        (p.name || "").toLowerCase().includes(q.toLowerCase()) || 
+        (p.region || "").toLowerCase().includes(q.toLowerCase()) ||
+        (p.cooperative || "").toLowerCase().includes(q.toLowerCase())
+      )
     ), [q, country, dbProducers]);
 
   return (
@@ -101,6 +126,9 @@ function ProducersPage() {
                     <Link to="/producers/$id" params={{ id: p.id }} className="font-medium hover:text-primary">
                       {p.name}
                     </Link>
+                    {p.cooperative && (
+                      <p className="text-xs font-semibold text-secondary">{p.cooperative}</p>
+                    )}
                     <p className="text-xs text-muted-foreground line-clamp-1 max-w-xs">{p.description}</p>
                   </TableCell>
                   <TableCell>
@@ -111,7 +139,7 @@ function ProducersPage() {
                   <TableCell><Badge variant="outline" className="border-primary/30 text-primary">{p.country}</Badge></TableCell>
                   <TableCell>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
-                      {/* TODO: Add products count in listProducers API */}—
+                      {p.products?.length || 0}
                     </span>
                   </TableCell>
                   <TableCell className="text-muted-foreground text-sm">{format(new Date(p.created_at), "dd/MM/yyyy")}</TableCell>
@@ -119,7 +147,16 @@ function ProducersPage() {
                     <div className="inline-flex gap-1 opacity-70 group-hover:opacity-100 transition">
                       <Button asChild variant="ghost" size="icon"><Link to="/producers/$id" params={{ id: p.id }}><Eye size={15} /></Link></Button>
                       <Button asChild variant="ghost" size="icon"><Link to="/producers/$id" params={{ id: p.id }}><Pencil size={15} /></Link></Button>
-                      <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Archive size={15} /></Button>
+                      {isSuperAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setDeleteId(p.id)}
+                        >
+                          <Trash2 size={15} />
+                        </Button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -128,6 +165,27 @@ function ProducersPage() {
           </Table>
         )}
       </div>
+
+      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer ce producteur ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Le producteur et tous ses produits associés seront définitivement supprimés.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteId && deleteMut.mutate(deleteId)}
+            >
+              {deleteMut.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

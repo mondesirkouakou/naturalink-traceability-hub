@@ -13,13 +13,16 @@ import { useDropzone } from "react-dropzone";
 import { useState } from "react";
 import { v4 as uuid } from "uuid";
 import { CATEGORIES, STEP_TYPES, type StepType } from "@/lib/mock-data";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { listProducers } from "@/lib/api/producers";
+import { createProduct, uploadProductPhoto, updateProduct } from "@/lib/api/products";
+import { createStep } from "@/lib/api/steps";
+import { useAuth } from "@/lib/auth";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
   Check, ChevronRight, ChevronLeft, ImagePlus, X, Plus, Trash2,
-  GripVertical, Copy, Download, CheckCircle2, ChevronsUpDown,
+  GripVertical, Copy, Download, CheckCircle2, ChevronsUpDown, Loader2,
 } from "lucide-react";
 import { StepIcon } from "@/components/StepIcon";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -46,6 +49,8 @@ const STEPS = ["Informations", "Photos", "Étapes", "Validation", "Lien NFC"] as
 
 function NewProductWizard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const qc = useQueryClient();
   const [step, setStep] = useState(0);
 
   const [name, setName] = useState("");
@@ -55,6 +60,7 @@ function NewProductWizard() {
   const [shortDesc, setShortDesc] = useState("");
   const [longDesc, setLongDesc] = useState("");
   const [mainPhoto, setMainPhoto] = useState<string | null>(null);
+  const [mainPhotoFile, setMainPhotoFile] = useState<File | null>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const [steps, setSteps] = useState<WizardStep[]>([]);
   const [status, setStatus] = useState<"Brouillon" | "Actif">("Actif");
@@ -66,6 +72,56 @@ function NewProductWizard() {
   const { data: dbProducers = [] } = useQuery({
     queryKey: ["producers"],
     queryFn: listProducers,
+  });
+
+  const publishMut = useMutation({
+    mutationFn: async () => {
+      const producer = dbProducers.find((p: any) => p.id === producerId);
+      const dbStatus = status === "Actif" ? "active" : "draft";
+
+      const product = await createProduct({
+        id: nfcId,
+        producer_id: producerId,
+        name,
+        category: category as any,
+        short_description: shortDesc || null,
+        long_description: longDesc || null,
+        region: region || producer?.region || "",
+        country: producer?.country || "",
+        status: dbStatus,
+        nfc_url: nfcUrl(nfcId),
+        main_photo_url: null,
+      });
+
+      if (mainPhotoFile) {
+        const photoUrl = await uploadProductPhoto(product.id, mainPhotoFile);
+        if (photoUrl) {
+          await updateProduct(product.id, { main_photo_url: photoUrl });
+        }
+      }
+
+      await Promise.all(
+        steps.map((s, i) =>
+          createStep({
+            product_id: product.id,
+            step_type: s.type as any,
+            title: s.title || s.type,
+            description: s.description || "",
+            step_date: s.date || new Date().toISOString().slice(0, 10),
+            location_name: s.locationName || null,
+            location_city: s.city || null,
+            photos: [],
+            sort_order: i,
+          })
+        )
+      );
+
+      return product;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   return (
@@ -80,7 +136,7 @@ function NewProductWizard() {
 
       <div className="mt-6">
         {step === 0 && <Step1 {...{ name, setName, category, setCategory, producerId, setProducerId, region, setRegion, shortDesc, setShortDesc, longDesc, setLongDesc, dbProducers }} />}
-        {step === 1 && <Step2 {...{ mainPhoto, setMainPhoto, photos, setPhotos }} />}
+        {step === 1 && <Step2 {...{ mainPhoto, setMainPhoto, setMainPhotoFile, photos, setPhotos }} />}
         {step === 2 && <Step3 {...{ steps, setSteps }} />}
         {step === 3 && <Step4 {...{ name, category, producerId, steps, photos, mainPhoto, status, setStatus, dbProducers }} />}
         {step === 4 && <Step5 nfcId={nfcId} name={name} />}
@@ -92,13 +148,19 @@ function NewProductWizard() {
         </Button>
         {step < STEPS.length - 1 ? (
           <Button
-            onClick={() => {
-              if (step === 3) toast.success("Produit publié et lien NFC généré !");
+            disabled={step === 3 && publishMut.isPending}
+            onClick={async () => {
+              if (step === 3) {
+                await publishMut.mutateAsync();
+              }
               next();
             }}
             className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
-            {step === 3 ? "Publier le produit" : "Suivant"}<ChevronRight size={16} className="ml-1" />
+            {step === 3 && publishMut.isPending
+              ? <><Loader2 size={16} className="mr-1 animate-spin" />Publication…</>
+              : <>{step === 3 ? "Publier le produit" : "Suivant"}<ChevronRight size={16} className="ml-1" /></>
+            }
           </Button>
         ) : (
           <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
@@ -204,10 +266,10 @@ function Step1(props: any) {
 }
 
 /* ---------------- Step 2 ---------------- */
-function Step2({ mainPhoto, setMainPhoto, photos, setPhotos }: any) {
+function Step2({ mainPhoto, setMainPhoto, setMainPhotoFile, photos, setPhotos }: any) {
   const main = useDropzone({
     accept: { "image/*": [] }, maxFiles: 1,
-    onDrop: (f) => f[0] && setMainPhoto(URL.createObjectURL(f[0])),
+    onDrop: (f) => { if (f[0]) { setMainPhoto(URL.createObjectURL(f[0])); setMainPhotoFile(f[0]); } },
   });
   const sec = useDropzone({
     accept: { "image/*": [] }, maxFiles: 4,

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader, EmptyState } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
@@ -11,16 +11,22 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { StatusBadge } from "@/components/StatusBadge";
 import { NfcChip } from "@/components/NfcChip";
 import {
-  Plus, Search, LayoutGrid, List, MoreHorizontal, Eye, Pencil, Archive, Radio, Package, Loader2,
+  Plus, Search, LayoutGrid, List, MoreHorizontal, Eye, Pencil, Archive, Radio, Package, Loader2, Trash2,
 } from "lucide-react";
-import { listProducts } from "@/lib/api/products";
+import { listProducts, deleteProduct } from "@/lib/api/products";
+import { useAuth } from "@/lib/auth";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 import type { ProductCategory, ProductStatus } from "@/lib/database.types";
 
 const CATEGORIES: ProductCategory[] = ["cacao", "café", "fruits", "légumes", "épices", "autre"];
@@ -35,10 +41,25 @@ function ProductsPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"all" | ProductStatus>("all");
   const [category, setCategory] = useState<"all" | ProductCategory>("all");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "Super Admin";
+  const qc = useQueryClient();
 
   const { data: products = [], isLoading } = useQuery({
     queryKey: ["products"],
     queryFn: () => listProducts(),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: deleteProduct,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      toast.success("Produit supprimé");
+      setDeleteId(null);
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   const filtered = useMemo(() => products.filter((p) =>
@@ -132,7 +153,17 @@ function ProductsPage() {
                       <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
                         <Radio size={11} className="text-accent" />{p.scan_count} scans
                       </span>
-                      <NfcChip />
+                      <div className="flex items-center gap-1">
+                        <NfcChip />
+                        {isSuperAdmin && (
+                          <button
+                            onClick={(e) => { e.preventDefault(); setDeleteId(p.id); }}
+                            className="ml-1 h-6 w-6 rounded grid place-items-center text-destructive hover:bg-destructive/10 transition"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -182,6 +213,17 @@ function ProductsPage() {
                           <DropdownMenuItem asChild><Link to="/products/$id" params={{ id: p.id }}><Pencil size={14} className="mr-2" />Modifier</Link></DropdownMenuItem>
                           <DropdownMenuItem asChild><Link to="/products/$id/nfc" params={{ id: p.id }}><Radio size={14} className="mr-2" />Lien NFC</Link></DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive"><Archive size={14} className="mr-2" />Archiver</DropdownMenuItem>
+                          {isSuperAdmin && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => setDeleteId(p.id)}
+                              >
+                                <Trash2 size={14} className="mr-2" />Supprimer définitivement
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -192,6 +234,27 @@ function ProductsPage() {
           </Table>
         )}
       </div>
+
+      <AlertDialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer ce produit ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Le produit, ses étapes et son lien NFC seront définitivement supprimés.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => deleteId && deleteMut.mutate(deleteId)}
+            >
+              {deleteMut.isPending ? <Loader2 size={14} className="animate-spin mr-1" /> : null}
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
