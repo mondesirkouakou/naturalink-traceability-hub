@@ -23,6 +23,7 @@ import { Route as ProductsIdRouteImport } from './routes/products.$id'
 import { Route as ProducersNewRouteImport } from './routes/producers.new'
 import { Route as ProducersIdRouteImport } from './routes/producers.$id'
 import { Route as PIdRouteImport } from './routes/p.$id'
+import { Route as ProductsIdIndexRouteImport } from './routes/products.$id.index'
 import { Route as ProductsIdStepsRouteImport } from './routes/products.$id.steps'
 import { Route as ProductsIdPreviewRouteImport } from './routes/products.$id.preview'
 import { Route as ProductsIdNfcRouteImport } from './routes/products.$id.nfc'
@@ -97,6 +98,11 @@ const PIdRoute = PIdRouteImport.update({
   path: '/p/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProductsIdIndexRoute = ProductsIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProductsIdRoute,
+} as any)
 const ProductsIdStepsRoute = ProductsIdStepsRouteImport.update({
   id: '/steps',
   path: '/steps',
@@ -131,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/products/$id/nfc': typeof ProductsIdNfcRoute
   '/products/$id/preview': typeof ProductsIdPreviewRoute
   '/products/$id/steps': typeof ProductsIdStepsRoute
+  '/products/$id/': typeof ProductsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -143,13 +150,13 @@ export interface FileRoutesByTo {
   '/p/$id': typeof PIdRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
-  '/products/$id': typeof ProductsIdRouteWithChildren
   '/products/new': typeof ProductsNewRoute
   '/producers': typeof ProducersIndexRoute
   '/products': typeof ProductsIndexRoute
   '/products/$id/nfc': typeof ProductsIdNfcRoute
   '/products/$id/preview': typeof ProductsIdPreviewRoute
   '/products/$id/steps': typeof ProductsIdStepsRoute
+  '/products/$id': typeof ProductsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,6 +177,7 @@ export interface FileRoutesById {
   '/products/$id/nfc': typeof ProductsIdNfcRoute
   '/products/$id/preview': typeof ProductsIdPreviewRoute
   '/products/$id/steps': typeof ProductsIdStepsRoute
+  '/products/$id/': typeof ProductsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,6 +199,7 @@ export interface FileRouteTypes {
     | '/products/$id/nfc'
     | '/products/$id/preview'
     | '/products/$id/steps'
+    | '/products/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -203,13 +212,13 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/producers/$id'
     | '/producers/new'
-    | '/products/$id'
     | '/products/new'
     | '/producers'
     | '/products'
     | '/products/$id/nfc'
     | '/products/$id/preview'
     | '/products/$id/steps'
+    | '/products/$id'
   id:
     | '__root__'
     | '/'
@@ -229,6 +238,7 @@ export interface FileRouteTypes {
     | '/products/$id/nfc'
     | '/products/$id/preview'
     | '/products/$id/steps'
+    | '/products/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -348,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/products/$id/': {
+      id: '/products/$id/'
+      path: '/'
+      fullPath: '/products/$id/'
+      preLoaderRoute: typeof ProductsIdIndexRouteImport
+      parentRoute: typeof ProductsIdRoute
+    }
     '/products/$id/steps': {
       id: '/products/$id/steps'
       path: '/steps'
@@ -376,12 +393,14 @@ interface ProductsIdRouteChildren {
   ProductsIdNfcRoute: typeof ProductsIdNfcRoute
   ProductsIdPreviewRoute: typeof ProductsIdPreviewRoute
   ProductsIdStepsRoute: typeof ProductsIdStepsRoute
+  ProductsIdIndexRoute: typeof ProductsIdIndexRoute
 }
 
 const ProductsIdRouteChildren: ProductsIdRouteChildren = {
   ProductsIdNfcRoute: ProductsIdNfcRoute,
   ProductsIdPreviewRoute: ProductsIdPreviewRoute,
   ProductsIdStepsRoute: ProductsIdStepsRoute,
+  ProductsIdIndexRoute: ProductsIdIndexRoute,
 }
 
 const ProductsIdRouteWithChildren = ProductsIdRoute._addFileChildren(

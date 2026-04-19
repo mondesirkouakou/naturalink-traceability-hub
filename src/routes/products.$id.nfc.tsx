@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getProduct, updateProduct } from "@/lib/api/products";
 import { nfcUrl } from "@/lib/utils";
-import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader } from "@/components/ui-kit";
-import { getProduct, getProducer } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, RefreshCw, AlertTriangle } from "lucide-react";
+import { Copy, Download, RefreshCw, AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -22,85 +22,143 @@ import { format } from "date-fns";
 
 export const Route = createFileRoute("/products/$id/nfc")({
   head: () => ({ meta: [{ title: "Lien NFC — Naturalink" }] }),
-  component: () => <ProtectedShell><NfcPage /></ProtectedShell>,
+  component: NfcPage,
 });
 
 function NfcPage() {
   const { id } = useParams({ from: "/products/$id/nfc" });
-  const p = getProduct(id);
-  const prod = p && getProducer(p.producerId);
-  const [currentId, setCurrentId] = useState(p?.nfcId ?? "");
-  const [history, setHistory] = useState<{ id: string; date: string; status: "Actif" | "Désactivé" }[]>([
-    { id: p?.nfcId ?? "", date: p?.createdAt ?? "", status: "Actif" },
-  ]);
+  const qc = useQueryClient();
 
-  if (!p) return <div className="text-center py-20 text-muted-foreground">Produit introuvable.</div>;
-  const url = nfcUrl(currentId);
+  const { data: product, isLoading, isError } = useQuery({
+    queryKey: ["product", id],
+    queryFn: () => getProduct(id),
+  });
 
-  const copy = () => { navigator.clipboard.writeText(url); toast.success("Lien copié"); };
+  const [history, setHistory] = useState<{ url: string; date: string; status: "Actif" | "Désactivé" }[]>([]);
+
+  const regenerateMut = useMutation({
+    mutationFn: async () => {
+      const newUrl = nfcUrl(uuid());
+      await updateProduct(id, { nfc_url: newUrl });
+      return newUrl;
+    },
+    onSuccess: (newUrl) => {
+      const oldUrl = product?.nfc_url ?? "";
+      setHistory((h) => [
+        { url: newUrl,  date: new Date().toISOString(), status: "Actif" },
+        { url: oldUrl,  date: new Date().toISOString(), status: "Désactivé" },
+        ...h.map((x) => ({ ...x, status: "Désactivé" as const })),
+      ]);
+      qc.invalidateQueries({ queryKey: ["product", id] });
+      toast.success("Nouveau lien NFC généré");
+    },
+    onError: () => toast.error("Erreur lors de la régénération"),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-32">
+        <Loader2 size={28} className="animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isError || !product) {
+    return (
+      <div className="text-center py-20 text-muted-foreground">
+        Produit introuvable. <Link to="/products" className="text-primary underline">Retour</Link>
+      </div>
+    );
+  }
+
+  const producer = product.producers as any;
+  const currentUrl = product.nfc_url ?? nfcUrl(id);
+
+  const copy = () => { navigator.clipboard.writeText(currentUrl); toast.success("Lien copié"); };
   const download = () => {
     const svg = document.querySelector("#qr-big svg");
     if (!svg) return;
     const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-    a.download = `naturalink-${currentId}.svg`; a.click();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `naturalink-${id}.svg`;
+    a.click();
     toast.success("QR Code téléchargé");
   };
-  const regenerate = () => {
-    const newId = uuid();
-    setHistory((h) => [{ id: currentId, date: new Date().toISOString(), status: "Désactivé" }, ...h.map((x) => ({ ...x, status: "Désactivé" as const }))]);
-    setHistory((h) => [{ id: newId, date: new Date().toISOString(), status: "Actif" }, ...h]);
-    setCurrentId(newId);
-    toast.success("Nouveau lien NFC généré");
-  };
+
+  const allHistory = history.length > 0
+    ? history
+    : [{ url: currentUrl, date: product.created_at, status: "Actif" as const }];
 
   return (
     <>
       <PageHeader
         title="Lien NFC"
-        description={<><Link to="/products/$id" params={{ id: p.id }} className="hover:underline">{p.name}</Link></> as any}
+        description={
+          <Link to="/products/$id/" params={{ id }} className="hover:underline">
+            {product.name}
+          </Link> as any
+        }
       />
 
       <div className="rounded-xl border bg-card p-6 shadow-sm mb-6">
         <div className="flex flex-col md:flex-row gap-6 items-start">
-          <img src={p.mainPhoto} alt="" className="w-32 h-32 object-cover rounded-lg border" />
+          {product.main_photo_url && (
+            <img src={product.main_photo_url} alt="" className="w-32 h-32 object-cover rounded-lg border" />
+          )}
           <div className="flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg font-bold">{p.name}</h2>
-              <StatusBadge status={p.status} />
+              <h2 className="text-lg font-bold">{product.name}</h2>
+              <StatusBadge status={product.status} />
             </div>
-            <p className="text-sm text-muted-foreground">{prod?.name} · {p.region}</p>
-            <p className="text-sm mt-2 text-muted-foreground">{p.shortDescription}</p>
+            <p className="text-sm text-muted-foreground">{producer?.name} · {product.region}</p>
+            {product.short_description && (
+              <p className="text-sm mt-2 text-muted-foreground">{product.short_description}</p>
+            )}
           </div>
         </div>
       </div>
 
       <div className="rounded-xl border bg-card p-6 md:p-8 shadow-sm flex flex-col md:flex-row items-center gap-8">
         <div id="qr-big" className="p-5 bg-white rounded-xl border shadow-sm">
-          <QRCodeSVG value={url} size={240} level="H" fgColor="#1B5E20" />
+          <QRCodeSVG value={currentUrl} size={240} level="H" fgColor="#1B5E20" />
         </div>
         <div className="flex-1 space-y-4 w-full">
           <div>
             <p className="text-xs uppercase tracking-wider text-muted-foreground">URL NFC</p>
-            <div className="mt-2 font-mono text-base text-accent-foreground bg-accent-soft border border-accent/30 px-4 py-3 rounded-lg break-all">{url}</div>
+            <div className="mt-2 font-mono text-base border px-4 py-3 rounded-lg break-all bg-muted">
+              {currentUrl}
+            </div>
           </div>
           <div className="flex gap-2 flex-wrap">
             <Button onClick={copy} variant="outline"><Copy size={15} className="mr-1.5" />Copier le lien</Button>
-            <Button onClick={download} className="bg-primary hover:bg-primary/90 text-primary-foreground"><Download size={15} className="mr-1.5" />Télécharger QR Code (SVG)</Button>
+            <Button onClick={download} className="bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Download size={15} className="mr-1.5" />Télécharger QR Code (SVG)
+            </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" className="text-destructive hover:text-destructive"><RefreshCw size={15} className="mr-1.5" />Régénérer le lien</Button>
+                <Button variant="outline" className="text-destructive hover:text-destructive">
+                  <RefreshCw size={15} className="mr-1.5" />Régénérer le lien
+                </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle size={18} className="text-destructive" />Régénérer le lien NFC ?</AlertDialogTitle>
+                  <AlertDialogTitle className="flex items-center gap-2">
+                    <AlertTriangle size={18} className="text-destructive" />Régénérer le lien NFC ?
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                     Cette action désactivera l'ancien lien. Les stickers déjà encodés cesseront de fonctionner.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Annuler</AlertDialogCancel>
-                  <AlertDialogAction onClick={regenerate} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Confirmer</AlertDialogAction>
+                  <AlertDialogAction
+                    onClick={() => regenerateMut.mutate()}
+                    disabled={regenerateMut.isPending}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Confirmer
+                  </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -112,13 +170,19 @@ function NfcPage() {
         <div className="p-5 border-b"><h3 className="font-semibold">Historique des liens</h3></div>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>UUID</TableHead><TableHead>Date</TableHead><TableHead>Statut</TableHead></TableRow>
+            <TableRow>
+              <TableHead>URL</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead>Statut</TableHead>
+            </TableRow>
           </TableHeader>
           <TableBody>
-            {history.map((h, i) => (
+            {allHistory.map((h, i) => (
               <TableRow key={i}>
-                <TableCell className="font-mono text-xs">{h.id}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{h.date && format(new Date(h.date), "dd/MM/yyyy HH:mm")}</TableCell>
+                <TableCell className="font-mono text-xs break-all max-w-xs">{h.url}</TableCell>
+                <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
+                  {h.date && format(new Date(h.date), "dd/MM/yyyy HH:mm")}
+                </TableCell>
                 <TableCell>
                   {h.status === "Actif"
                     ? <Badge className="bg-success text-success-foreground">Actif</Badge>
