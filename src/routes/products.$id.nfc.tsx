@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { nfcUrl } from "@/lib/utils";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader } from "@/components/ui-kit";
 import { getProduct, getProducer } from "@/lib/mock-data";
@@ -34,7 +35,7 @@ function NfcPage() {
   ]);
 
   if (!p) return <div className="text-center py-20 text-muted-foreground">Produit introuvable.</div>;
-  const url = `https://naturalink.app/p/${currentId}`;
+  const url = nfcUrl(currentId);
 
   const copy = () => { navigator.clipboard.writeText(url); toast.success("Lien copié"); };
   const download = () => {

@@ -14,7 +14,7 @@ import { format } from "date-fns";
 
 export const Route = createFileRoute("/stats")({
   head: () => ({ meta: [{ title: "Statistiques — Naturalink" }] }),
-  component: () => <ProtectedShell><StatsPage /></ProtectedShell>,
+  component: () => <ProtectedShell requiredRole="Super Admin"><StatsPage /></ProtectedShell>,
 });
 
 function StatsPage() {

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as NfcRouteImport } from './routes/nfc'
@@ -21,10 +22,16 @@ import { Route as ProductsNewRouteImport } from './routes/products.new'
 import { Route as ProductsIdRouteImport } from './routes/products.$id'
 import { Route as ProducersNewRouteImport } from './routes/producers.new'
 import { Route as ProducersIdRouteImport } from './routes/producers.$id'
+import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as ProductsIdStepsRouteImport } from './routes/products.$id.steps'
 import { Route as ProductsIdPreviewRouteImport } from './routes/products.$id.preview'
 import { Route as ProductsIdNfcRouteImport } from './routes/products.$id.nfc'
 
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatsRoute = StatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -85,6 +92,11 @@ const ProducersIdRoute = ProducersIdRouteImport.update({
   path: '/producers/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PIdRoute = PIdRouteImport.update({
+  id: '/p/$id',
+  path: '/p/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductsIdStepsRoute = ProductsIdStepsRouteImport.update({
   id: '/steps',
   path: '/steps',
@@ -108,6 +120,8 @@ export interface FileRoutesByFullPath {
   '/nfc': typeof NfcRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
+  '/p/$id': typeof PIdRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
   '/products/$id': typeof ProductsIdRouteWithChildren
@@ -125,6 +139,8 @@ export interface FileRoutesByTo {
   '/nfc': typeof NfcRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
+  '/p/$id': typeof PIdRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
   '/products/$id': typeof ProductsIdRouteWithChildren
@@ -143,6 +159,8 @@ export interface FileRoutesById {
   '/nfc': typeof NfcRoute
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
+  '/p/$id': typeof PIdRoute
   '/producers/$id': typeof ProducersIdRoute
   '/producers/new': typeof ProducersNewRoute
   '/products/$id': typeof ProductsIdRouteWithChildren
@@ -162,6 +180,8 @@ export interface FileRouteTypes {
     | '/nfc'
     | '/settings'
     | '/stats'
+    | '/users'
+    | '/p/$id'
     | '/producers/$id'
     | '/producers/new'
     | '/products/$id'
@@ -179,6 +199,8 @@ export interface FileRouteTypes {
     | '/nfc'
     | '/settings'
     | '/stats'
+    | '/users'
+    | '/p/$id'
     | '/producers/$id'
     | '/producers/new'
     | '/products/$id'
@@ -196,6 +218,8 @@ export interface FileRouteTypes {
     | '/nfc'
     | '/settings'
     | '/stats'
+    | '/users'
+    | '/p/$id'
     | '/producers/$id'
     | '/producers/new'
     | '/products/$id'
@@ -214,6 +238,8 @@ export interface RootRouteChildren {
   NfcRoute: typeof NfcRoute
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
+  UsersRoute: typeof UsersRoute
+  PIdRoute: typeof PIdRoute
   ProducersIdRoute: typeof ProducersIdRoute
   ProducersNewRoute: typeof ProducersNewRoute
   ProductsIdRoute: typeof ProductsIdRouteWithChildren
@@ -224,6 +250,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stats': {
       id: '/stats'
       path: '/stats'
@@ -308,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProducersIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$id': {
+      id: '/p/$id'
+      path: '/p/$id'
+      fullPath: '/p/$id'
+      preLoaderRoute: typeof PIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/products/$id/steps': {
       id: '/products/$id/steps'
       path: '/steps'
@@ -355,6 +395,8 @@ const rootRouteChildren: RootRouteChildren = {
   NfcRoute: NfcRoute,
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
+  UsersRoute: UsersRoute,
+  PIdRoute: PIdRoute,
   ProducersIdRoute: ProducersIdRoute,
   ProducersNewRoute: ProducersNewRoute,
   ProductsIdRoute: ProductsIdRouteWithChildren,
@@ -365,3 +407,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}

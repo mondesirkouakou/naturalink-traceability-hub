@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { nfcUrl } from "@/lib/utils";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
@@ -11,10 +12,14 @@ import {
 import { useDropzone } from "react-dropzone";
 import { useState } from "react";
 import { v4 as uuid } from "uuid";
-import { CATEGORIES, STEP_TYPES, producers, type StepType } from "@/lib/mock-data";
+import { CATEGORIES, STEP_TYPES, type StepType } from "@/lib/mock-data";
+import { useQuery } from "@tanstack/react-query";
+import { listProducers } from "@/lib/api/producers";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
   Check, ChevronRight, ChevronLeft, ImagePlus, X, Plus, Trash2,
-  GripVertical, Copy, Download, CheckCircle2,
+  GripVertical, Copy, Download, CheckCircle2, ChevronsUpDown,
 } from "lucide-react";
 import { StepIcon } from "@/components/StepIcon";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -35,7 +40,7 @@ export const Route = createFileRoute("/products/new")({
   component: () => <ProtectedShell><NewProductWizard /></ProtectedShell>,
 });
 
-type WizardStep = { id: string; type: StepType; title: string; description: string; date: string; locationName: string; city: string; photos: string[] };
+type WizardStep = { id: string; type: string; title: string; description: string; date: string; locationName: string; city: string; photos: string[] };
 
 const STEPS = ["Informations", "Photos", "Étapes", "Validation", "Lien NFC"] as const;
 
@@ -58,6 +63,11 @@ function NewProductWizard() {
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
   const prev = () => setStep((s) => Math.max(s - 1, 0));
 
+  const { data: dbProducers = [] } = useQuery({
+    queryKey: ["producers"],
+    queryFn: listProducers,
+  });
+
   return (
     <>
       <PageHeader
@@ -69,10 +79,10 @@ function NewProductWizard() {
       <Stepper current={step} />
 
       <div className="mt-6">
-        {step === 0 && <Step1 {...{ name, setName, category, setCategory, producerId, setProducerId, region, setRegion, shortDesc, setShortDesc, longDesc, setLongDesc }} />}
+        {step === 0 && <Step1 {...{ name, setName, category, setCategory, producerId, setProducerId, region, setRegion, shortDesc, setShortDesc, longDesc, setLongDesc, dbProducers }} />}
         {step === 1 && <Step2 {...{ mainPhoto, setMainPhoto, photos, setPhotos }} />}
         {step === 2 && <Step3 {...{ steps, setSteps }} />}
-        {step === 3 && <Step4 {...{ name, category, producerId, steps, photos, mainPhoto, status, setStatus }} />}
+        {step === 3 && <Step4 {...{ name, category, producerId, steps, photos, mainPhoto, status, setStatus, dbProducers }} />}
         {step === 4 && <Step5 nfcId={nfcId} name={name} />}
       </div>
 
@@ -129,6 +139,8 @@ function Stepper({ current }: { current: number }) {
 
 /* ---------------- Step 1 ---------------- */
 function Step1(props: any) {
+  const [openProducer, setOpenProducer] = useState(false);
+  const selectedProducerName = props.dbProducers.find((p: any) => p.id === props.producerId)?.name;
   return (
     <div className="rounded-xl border bg-card p-6 shadow-sm space-y-5">
       <h3 className="font-semibold">Informations générales</h3>
@@ -143,10 +155,39 @@ function Step1(props: any) {
           </Select>
         </Field>
         <Field label="Producteur associé" required>
-          <Select value={props.producerId} onValueChange={props.setProducerId}>
-            <SelectTrigger><SelectValue placeholder="Rechercher un producteur…" /></SelectTrigger>
-            <SelectContent>{producers.map((p) => <SelectItem key={p.id} value={p.id}>{p.name} — {p.country}</SelectItem>)}</SelectContent>
-          </Select>
+          <Popover open={openProducer} onOpenChange={setOpenProducer}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" role="combobox" aria-expanded={openProducer} className="w-full justify-between font-normal text-left px-3 shadow-none border-input">
+                <span className={cn("truncate", !props.producerId && "text-muted-foreground")}>
+                  {selectedProducerName || "Rechercher un producteur…"}
+                </span>
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+              <Command>
+                <CommandInput placeholder="Nom du producteur…" />
+                <CommandList>
+                  <CommandEmpty>Aucun producteur trouvé.</CommandEmpty>
+                  <CommandGroup>
+                    {props.dbProducers.map((p: any) => (
+                      <CommandItem
+                        key={p.id}
+                        value={p.name}
+                        onSelect={() => {
+                          props.setProducerId(p.id);
+                          setOpenProducer(false);
+                        }}
+                      >
+                        <Check className={cn("mr-2 h-4 w-4", props.producerId === p.id ? "opacity-100" : "opacity-0")} />
+                        {p.name} — <span className="text-muted-foreground text-xs ml-1">{p.country}</span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
         </Field>
         <Field label="Région de production">
           <Input value={props.region} onChange={(e) => props.setRegion(e.target.value)} placeholder="Ex. Sud-Comoé" />
@@ -230,10 +271,12 @@ function SortableStepCard({ step, onChange, onDelete }: { step: WizardStep; onCh
         <StepIcon type={step.type} size={36} />
         <div className="flex-1 grid sm:grid-cols-2 gap-3">
           <Field label="Type">
-            <Select value={step.type} onValueChange={(v) => onChange({ ...step, type: v as StepType })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{STEP_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-            </Select>
+            <Input 
+              list="step-types" 
+              placeholder="Ex. Récolte..."
+              value={step.type} 
+              onChange={(e) => onChange({ ...step, type: e.target.value as any })} 
+            />
           </Field>
           <Field label="Titre"><Input value={step.title} onChange={(e) => onChange({ ...step, title: e.target.value })} /></Field>
           <Field label="Date"><Input type="date" value={step.date} onChange={(e) => onChange({ ...step, date: e.target.value })} /></Field>
@@ -258,7 +301,7 @@ function Step3({ steps, setSteps }: { steps: WizardStep[]; setSteps: (s: WizardS
     const newIdx = steps.findIndex((s) => s.id === over.id);
     setSteps(arrayMove(steps, oldIdx, newIdx));
   };
-  const add = () => setSteps([...steps, { id: uuid(), type: "Récolte", title: "", description: "", date: "", locationName: "", city: "", photos: [] }]);
+  const add = () => setSteps([...steps, { id: uuid(), type: "récolte", title: "", description: "", date: "", locationName: "", city: "", photos: [] }]);
 
   return (
     <div className="space-y-4">
@@ -285,13 +328,16 @@ function Step3({ steps, setSteps }: { steps: WizardStep[]; setSteps: (s: WizardS
           </div>
         </SortableContext>
       </DndContext>
+      <datalist id="step-types">
+        {STEP_TYPES.map((t) => <option key={t} value={t} />)}
+      </datalist>
     </div>
   );
 }
 
 /* ---------------- Step 4 ---------------- */
-function Step4({ name, category, producerId, steps, photos, mainPhoto, status, setStatus }: any) {
-  const prod = producers.find((p) => p.id === producerId);
+function Step4({ name, category, producerId, steps, photos, mainPhoto, status, setStatus, dbProducers }: any) {
+  const prod = dbProducers.find((p: any) => p.id === producerId);
   return (
     <div className="grid lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 rounded-xl border bg-card p-5 shadow-sm">
@@ -334,7 +380,7 @@ function Step4({ name, category, producerId, steps, photos, mainPhoto, status, s
 
 /* ---------------- Step 5 ---------------- */
 function Step5({ nfcId, name }: { nfcId: string; name: string }) {
-  const url = `https://naturalink.app/p/${nfcId}`;
+  const url = nfcUrl(nfcId);
   const copy = () => { navigator.clipboard.writeText(url); toast.success("Lien copié dans le presse-papier"); };
   const download = () => {
     const svg = document.querySelector("#nfc-qr svg");

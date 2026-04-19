@@ -14,28 +14,36 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("admin@naturalink.app");
-  const [password, setPassword] = useState("demo1234");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated) navigate({ to: "/dashboard" });
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated) {
+      navigate({ to: user?.role === "Super Admin" ? "/dashboard" : "/producers" });
+    }
+  }, [isAuthenticated, user?.role, navigate]);
 
-  const onSubmit = async (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!email || !password) {
       toast.error("Veuillez renseigner email et mot de passe");
       return;
     }
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    await login(email, password);
-    toast.success("Connexion réussie");
-    navigate({ to: "/dashboard" });
+    try {
+      await login(email, password);
+      toast.success("Connexion réussie");
+      // La redirection se fera automatiquement via le useEffect au changement d'état de `isAuthenticated`
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Identifiants incorrects";
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -101,10 +109,6 @@ function LoginPage() {
               {loading ? <Loader2 className="animate-spin" size={16} /> : "Connexion"}
             </Button>
           </form>
-
-          <p className="mt-4 text-[11px] text-muted-foreground text-center">
-            Démo — utilisez n'importe quel email/mot de passe.
-          </p>
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">

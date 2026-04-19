@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
+import { nfcUrl as buildNfcUrl } from "@/lib/utils";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader } from "@/components/ui-kit";
 import { getProduct, getProducer } from "@/lib/mock-data";
@@ -23,7 +24,7 @@ function ProductDetail() {
   const p = getProduct(id);
   if (!p) return <div className="text-center py-20 text-muted-foreground">Produit introuvable. <Link to="/products" className="text-primary underline">Retour</Link></div>;
   const prod = getProducer(p.producerId);
-  const nfcUrl = `https://naturalink.app/p/${p.nfcId}`;
+  const nfcUrl = buildNfcUrl(p.nfcId);
 
   return (
     <>

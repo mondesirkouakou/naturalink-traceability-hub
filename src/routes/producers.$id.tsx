@@ -8,9 +8,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getProducer, getProductsByProducer, scanTrend30d } from "@/lib/mock-data";
+import { useQuery } from "@tanstack/react-query";
+import { getProducer } from "@/lib/api/producers";
 import { MapPin, Mail, Phone, Pencil, Calendar, Package } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
@@ -22,7 +24,22 @@ export const Route = createFileRoute("/producers/$id")({
 
 function ProducerDetail() {
   const { id } = useParams({ from: "/producers/$id" });
-  const p = getProducer(id);
+  
+  const { data, isLoading } = useQuery({
+    queryKey: ["producer", id],
+    queryFn: () => getProducer(id),
+  });
+
+  const p = data as any;
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-40 text-muted-foreground gap-2">
+        <Loader2 size={18} className="animate-spin" /> Chargement…
+      </div>
+    );
+  }
+
   if (!p) {
     return (
       <div className="text-center py-20">
@@ -31,7 +48,8 @@ function ProducerDetail() {
       </div>
     );
   }
-  const items = getProductsByProducer(p.id);
+  
+  const items = p.products || [];
 
   return (
     <>
@@ -43,8 +61,8 @@ function ProducerDetail() {
 
       <div className="rounded-xl border bg-card p-6 shadow-sm flex flex-col md:flex-row gap-6 mb-6">
         <Avatar className="h-24 w-24">
-          <AvatarImage src={p.photo} />
-          <AvatarFallback className="text-2xl">{p.name[0]}</AvatarFallback>
+          <AvatarImage src={p.photo_url || undefined} />
+          <AvatarFallback className="text-2xl">{p.name[0]?.toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="flex-1 space-y-3">
           <div>
@@ -52,13 +70,13 @@ function ProducerDetail() {
             <div className="flex flex-wrap gap-2 mt-1.5">
               <Badge variant="outline" className="border-primary/30 text-primary"><MapPin size={11} className="mr-1" />{p.city}, {p.country}</Badge>
               <Badge variant="outline" className="border-secondary/40 text-secondary">{items.length} produits</Badge>
-              <Badge variant="outline"><Calendar size={11} className="mr-1" />Depuis {new Date(p.createdAt).getFullYear()}</Badge>
+              <Badge variant="outline"><Calendar size={11} className="mr-1" />Depuis {new Date(p.created_at).getFullYear()}</Badge>
             </div>
           </div>
           <p className="text-sm text-muted-foreground max-w-2xl">{p.description}</p>
           <div className="flex flex-wrap gap-4 text-sm pt-1">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Mail size={14} />{p.email}</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Phone size={14} />{p.phone}</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Mail size={14} />{p.contact_email}</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Phone size={14} />{p.contact_phone}</span>
           </div>
         </div>
       </div>
@@ -73,14 +91,14 @@ function ProducerDetail() {
         <TabsContent value="info">
           <div className="rounded-xl border bg-card p-5 shadow-sm grid sm:grid-cols-2 gap-4">
             <Field label="Nom"><Input defaultValue={p.name} /></Field>
-            <Field label="Email"><Input defaultValue={p.email} /></Field>
-            <Field label="Téléphone"><Input defaultValue={p.phone} /></Field>
+            <Field label="Email"><Input defaultValue={p.contact_email || ""} /></Field>
+            <Field label="Téléphone"><Input defaultValue={p.contact_phone || ""} /></Field>
             <Field label="Pays"><Input defaultValue={p.country} /></Field>
             <Field label="Région"><Input defaultValue={p.region} /></Field>
-            <Field label="Ville"><Input defaultValue={p.city} /></Field>
+            <Field label="Ville"><Input defaultValue={p.city || ""} /></Field>
             <div className="sm:col-span-2">
               <Label className="text-sm">Description</Label>
-              <Textarea defaultValue={p.description} rows={3} />
+              <Textarea defaultValue={p.description || ""} rows={3} />
             </div>
           </div>
         </TabsContent>
@@ -90,20 +108,20 @@ function ProducerDetail() {
             <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">Aucun produit pour ce producteur.</div>
           ) : (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {items.map((it) => (
+              {items.map((it: any) => (
                 <Link to="/products/$id" params={{ id: it.id }} key={it.id}
                   className="rounded-xl border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-primary/30 transition group">
                   <div className="aspect-video overflow-hidden">
-                    <img src={it.mainPhoto} alt={it.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                    <img src={it.main_photo_url || ""} alt={it.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
                   </div>
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h4 className="font-semibold text-sm">{it.name}</h4>
-                      <StatusBadge status={it.status} />
+                      <StatusBadge status={it.status as any} />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{it.shortDescription}</p>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{it.short_description || ""}</p>
                     <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{it.scans} scans</span>
+                      <span>{it.scan_count || 0} scans</span>
                       <span className="inline-flex items-center gap-1"><Package size={11} />{it.category}</span>
                     </div>
                   </div>
@@ -118,7 +136,7 @@ function ProducerDetail() {
             <h3 className="font-semibold mb-4">Évolution des scans des produits</h3>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={scanTrend30d}>
+                <LineChart data={[]}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />

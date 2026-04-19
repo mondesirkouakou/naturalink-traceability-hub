@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader, EmptyState } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,14 @@ import {
 import { StatusBadge } from "@/components/StatusBadge";
 import { NfcChip } from "@/components/NfcChip";
 import {
-  Plus, Search, LayoutGrid, List, MoreHorizontal, Eye, Pencil, Copy, Archive, Radio, Package,
+  Plus, Search, LayoutGrid, List, MoreHorizontal, Eye, Pencil, Archive, Radio, Package, Loader2,
 } from "lucide-react";
-import { CATEGORIES, products, getProducer } from "@/lib/mock-data";
+import { listProducts } from "@/lib/api/products";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
+import type { ProductCategory, ProductStatus } from "@/lib/database.types";
+
+const CATEGORIES: ProductCategory[] = ["cacao", "café", "fruits", "légumes", "épices", "autre"];
 
 export const Route = createFileRoute("/products/")({
   head: () => ({ meta: [{ title: "Produits — Naturalink" }] }),
@@ -29,14 +33,30 @@ export const Route = createFileRoute("/products/")({
 function ProductsPage() {
   const [view, setView] = useState<"grid" | "table">("grid");
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("all");
-  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState<"all" | ProductStatus>("all");
+  const [category, setCategory] = useState<"all" | ProductCategory>("all");
+
+  const { data: products = [], isLoading } = useQuery({
+    queryKey: ["products"],
+    queryFn: () => listProducts(),
+  });
 
   const filtered = useMemo(() => products.filter((p) =>
     (status === "all" || p.status === status) &&
     (category === "all" || p.category === category) &&
-    (p.name.toLowerCase().includes(q.toLowerCase()) || (getProducer(p.producerId)?.name ?? "").toLowerCase().includes(q.toLowerCase()))
-  ), [q, status, category]);
+    (p.name.toLowerCase().includes(q.toLowerCase()) ||
+      ((p as { producers?: { name?: string } }).producers?.name ?? "").toLowerCase().includes(q.toLowerCase()))
+  ), [products, q, status, category]);
+
+  if (isLoading) {
+    return (
+      <ProtectedShell>
+        <div className="flex items-center justify-center h-64 text-muted-foreground gap-2">
+          <Loader2 size={18} className="animate-spin" /> Chargement des produits…
+        </div>
+      </ProtectedShell>
+    );
+  }
 
   return (
     <>
@@ -57,20 +77,20 @@ function ProductsPage() {
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un produit ou un producteur…" className="pl-9" />
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Select value={status} onValueChange={setStatus}>
+            <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
               <SelectTrigger className="w-40"><SelectValue placeholder="Statut" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tous statuts</SelectItem>
-                <SelectItem value="Actif">Actif</SelectItem>
-                <SelectItem value="Brouillon">Brouillon</SelectItem>
-                <SelectItem value="Archivé">Archivé</SelectItem>
+                <SelectItem value="active">Actif</SelectItem>
+                <SelectItem value="draft">Brouillon</SelectItem>
+                <SelectItem value="archived">Archivé</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={category} onValueChange={setCategory}>
+            <Select value={category} onValueChange={(v) => setCategory(v as typeof category)}>
               <SelectTrigger className="w-40"><SelectValue placeholder="Catégorie" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes catégories</SelectItem>
-                {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                {CATEGORIES.map((c) => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="ml-auto flex border rounded-md overflow-hidden">
@@ -92,24 +112,26 @@ function ProductsPage() {
         ) : view === "grid" ? (
           <div className="p-4 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((p) => {
-              const prod = getProducer(p.producerId);
+              const producerName = (p as { producers?: { name?: string } }).producers?.name;
               return (
                 <div key={p.id} className="group rounded-xl border bg-card overflow-hidden shadow-sm hover:shadow-md hover:border-primary/30 transition">
-                  <Link to="/products/$id" params={{ id: p.id }} className="block aspect-video overflow-hidden">
-                    <img src={p.mainPhoto} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                  <Link to="/products/$id" params={{ id: p.id }} className="block aspect-video overflow-hidden bg-muted">
+                    {p.main_photo_url ? (
+                      <img src={p.main_photo_url} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition" />
+                    ) : (
+                      <div className="w-full h-full grid place-items-center text-muted-foreground"><Package size={32} /></div>
+                    )}
                   </Link>
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <Link to="/products/$id" params={{ id: p.id }} className="font-semibold text-sm hover:text-primary line-clamp-1">{p.name}</Link>
                       <StatusBadge status={p.status} />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">{prod?.name}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{producerName}</p>
                     <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                          <Radio size={11} className="text-accent" />{p.scans} scans
-                        </span>
-                      </div>
+                      <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                        <Radio size={11} className="text-accent" />{p.scan_count} scans
+                      </span>
                       <NfcChip />
                     </div>
                   </div>
@@ -133,29 +155,31 @@ function ProductsPage() {
             </TableHeader>
             <TableBody>
               {filtered.map((p) => {
-                const prod = getProducer(p.producerId);
+                const producerName = (p as { producers?: { name?: string } }).producers?.name;
                 return (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <div className="h-10 w-12 rounded overflow-hidden">
-                        <img src={p.mainPhoto} alt={p.name} className="w-full h-full object-cover" />
+                      <div className="h-10 w-12 rounded overflow-hidden bg-muted grid place-items-center">
+                        {p.main_photo_url
+                          ? <img src={p.main_photo_url} alt={p.name} className="w-full h-full object-cover" />
+                          : <Package size={16} className="text-muted-foreground" />
+                        }
                       </div>
                     </TableCell>
                     <TableCell>
                       <Link to="/products/$id" params={{ id: p.id }} className="font-medium hover:text-primary">{p.name}</Link>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{prod?.name}</TableCell>
-                    <TableCell><span className="text-xs px-2 py-0.5 rounded-full bg-muted">{p.category}</span></TableCell>
+                    <TableCell className="text-muted-foreground">{producerName}</TableCell>
+                    <TableCell><span className="text-xs px-2 py-0.5 rounded-full bg-muted capitalize">{p.category}</span></TableCell>
                     <TableCell><StatusBadge status={p.status} /></TableCell>
-                    <TableCell className="font-medium">{p.scans}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{format(new Date(p.updatedAt), "dd/MM/yyyy")}</TableCell>
+                    <TableCell className="font-medium">{p.scan_count}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{format(new Date(p.updated_at), "dd/MM/yyyy")}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal size={16} /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem asChild><Link to="/products/$id" params={{ id: p.id }}><Eye size={14} className="mr-2" />Voir</Link></DropdownMenuItem>
                           <DropdownMenuItem asChild><Link to="/products/$id" params={{ id: p.id }}><Pencil size={14} className="mr-2" />Modifier</Link></DropdownMenuItem>
-                          <DropdownMenuItem><Copy size={14} className="mr-2" />Dupliquer</DropdownMenuItem>
                           <DropdownMenuItem asChild><Link to="/products/$id/nfc" params={{ id: p.id }}><Radio size={14} className="mr-2" />Lien NFC</Link></DropdownMenuItem>
                           <DropdownMenuItem className="text-destructive"><Archive size={14} className="mr-2" />Archiver</DropdownMenuItem>
                         </DropdownMenuContent>

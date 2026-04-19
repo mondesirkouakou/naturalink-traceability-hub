@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { nfcUrl } from "@/lib/utils";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader } from "@/components/ui-kit";
 import { products, getProducer } from "@/lib/mock-data";
@@ -48,7 +49,7 @@ function NfcIndex() {
           </TableHeader>
           <TableBody>
             {filtered.map((p) => {
-              const url = `https://naturalink.app/p/${p.nfcId}`;
+              const url = nfcUrl(p.nfcId);
               return (
                 <TableRow key={p.id}>
                   <TableCell>

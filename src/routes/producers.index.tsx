@@ -11,10 +11,12 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, Sprout, Eye, Pencil, Archive, MapPin } from "lucide-react";
-import { producers, getProductsByProducer } from "@/lib/mock-data";
+import { Plus, Search, Sprout, Eye, Pencil, Archive, MapPin, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { listProducers } from "@/lib/api/producers";
+import type { Producer } from "@/lib/database.types";
 
 export const Route = createFileRoute("/producers/")({
   head: () => ({ meta: [{ title: "Producteurs — Naturalink" }] }),
@@ -22,21 +24,28 @@ export const Route = createFileRoute("/producers/")({
 });
 
 function ProducersPage() {
+  const { data: rawProducers, isLoading } = useQuery({
+    queryKey: ["producers"],
+    queryFn: listProducers,
+  });
+  
+  const dbProducers = (rawProducers || []) as Producer[];
+
   const [q, setQ] = useState("");
   const [country, setCountry] = useState<string>("all");
 
-  const countries = useMemo(() => ["all", ...Array.from(new Set(producers.map((p) => p.country)))], []);
+  const countries = useMemo(() => ["all", ...Array.from(new Set(dbProducers.map((p) => p.country)))], [dbProducers]);
   const filtered = useMemo(() =>
-    producers.filter((p) =>
+    dbProducers.filter((p) =>
       (country === "all" || p.country === country) &&
-      (p.name.toLowerCase().includes(q.toLowerCase()) || p.region.toLowerCase().includes(q.toLowerCase()))
-    ), [q, country]);
+      ((p.name || "").toLowerCase().includes(q.toLowerCase()) || (p.region || "").toLowerCase().includes(q.toLowerCase()))
+    ), [q, country, dbProducers]);
 
   return (
     <>
       <PageHeader
         title="Producteurs"
-        description={`${producers.length} producteurs partenaires Naturalink.`}
+        description={`${dbProducers.length} producteurs partenaires Naturalink.`}
         actions={
           <Button asChild className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Link to="/producers/new"><Plus size={16} className="mr-1.5" />Nouveau Producteur</Link>
@@ -58,7 +67,11 @@ function ProducersPage() {
           </Select>
         </div>
 
-        {filtered.length === 0 ? (
+        {isLoading ? (
+          <div className="flex justify-center items-center h-40 text-muted-foreground gap-2">
+            <Loader2 size={18} className="animate-spin" /> Chargement…
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="p-6">
             <EmptyState icon={<Sprout size={28} />} title="Aucun producteur trouvé" description="Essayez un autre filtre ou créez un nouveau producteur." />
           </div>
@@ -80,8 +93,8 @@ function ProducersPage() {
                 <TableRow key={p.id} className="group">
                   <TableCell>
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={p.photo} />
-                      <AvatarFallback>{p.name[0]}</AvatarFallback>
+                      <AvatarImage src={p.photo_url || undefined} />
+                      <AvatarFallback>{p.name[0]?.toUpperCase()}</AvatarFallback>
                     </Avatar>
                   </TableCell>
                   <TableCell>
@@ -98,10 +111,10 @@ function ProducersPage() {
                   <TableCell><Badge variant="outline" className="border-primary/30 text-primary">{p.country}</Badge></TableCell>
                   <TableCell>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary/15 text-secondary">
-                      {getProductsByProducer(p.id).length} produit{getProductsByProducer(p.id).length > 1 ? "s" : ""}
+                      {/* TODO: Add products count in listProducers API */}—
                     </span>
                   </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">{format(new Date(p.createdAt), "dd/MM/yyyy")}</TableCell>
+                  <TableCell className="text-muted-foreground text-sm">{format(new Date(p.created_at), "dd/MM/yyyy")}</TableCell>
                   <TableCell className="text-right">
                     <div className="inline-flex gap-1 opacity-70 group-hover:opacity-100 transition">
                       <Button asChild variant="ghost" size="icon"><Link to="/producers/$id" params={{ id: p.id }}><Eye size={15} /></Link></Button>

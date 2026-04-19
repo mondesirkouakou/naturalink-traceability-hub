@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { ProtectedShell } from "@/components/layout/ProtectedShell";
 import { PageHeader, StatCard } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
-import { Package, Sprout, Radio, TrendingUp, Plus, ArrowUpRight } from "lucide-react";
-import {
-  totalStats, scanTrend30d, topScannedProducts, recentScans, getProduct, getProducer,
-} from "@/lib/mock-data";
+import { Package, Sprout, Radio, TrendingUp, Plus, ArrowUpRight, Loader2 } from "lucide-react";
+import { getDashboardStats } from "@/lib/api/products";
+import { getScanTrend, getRecentScans } from "@/lib/api/scans";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -18,10 +18,25 @@ import { fr } from "date-fns/locale";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({ meta: [{ title: "Tableau de bord — Naturalink" }] }),
-  component: () => <ProtectedShell><Dashboard /></ProtectedShell>,
+  component: () => <ProtectedShell requiredRole="Super Admin"><Dashboard /></ProtectedShell>,
 });
 
 function Dashboard() {
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["dashboard-stats"],
+    queryFn: getDashboardStats,
+  });
+
+  const { data: trend = [] } = useQuery({
+    queryKey: ["scan-trend-30d"],
+    queryFn: () => getScanTrend(undefined, 30),
+  });
+
+  const { data: recentScans = [] } = useQuery({
+    queryKey: ["recent-scans"],
+    queryFn: () => getRecentScans(8),
+  });
+
   return (
     <>
       <PageHeader
@@ -39,12 +54,18 @@ function Dashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Produits actifs" value={totalStats.activeProducts} icon={<Package size={20} />} accent="primary" />
-        <StatCard label="Producteurs" value={totalStats.totalProducers} icon={<Sprout size={20} />} accent="secondary" />
-        <StatCard label="Total Scans" value={totalStats.totalScans.toLocaleString("fr-FR")} icon={<Radio size={20} />} accent="accent" />
-        <StatCard label="Scans ce mois" value={totalStats.scansThisMonth.toLocaleString("fr-FR")} icon={<TrendingUp size={20} />} accent="chart" trend={{ value: "+12,4 % vs mois précédent", up: true }} />
-      </div>
+      {statsLoading ? (
+        <div className="flex items-center justify-center h-32 text-muted-foreground gap-2">
+          <Loader2 size={18} className="animate-spin" /> Chargement des statistiques…
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+          <StatCard label="Produits actifs" value={stats?.activeProducts ?? 0} icon={<Package size={20} />} accent="primary" />
+          <StatCard label="Producteurs" value={stats?.totalProducers ?? 0} icon={<Sprout size={20} />} accent="secondary" />
+          <StatCard label="Total Scans" value={(stats?.totalScans ?? 0).toLocaleString("fr-FR")} icon={<Radio size={20} />} accent="accent" />
+          <StatCard label="Scans ce mois" value={(stats?.scansThisMonth ?? 0).toLocaleString("fr-FR")} icon={<TrendingUp size={20} />} accent="chart" />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
         <div className="lg:col-span-2 rounded-xl border bg-card p-5 shadow-sm">
@@ -57,7 +78,7 @@ function Dashboard() {
           </div>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={scanTrend30d} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
+              <LineChart data={trend} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
@@ -81,7 +102,7 @@ function Dashboard() {
           <p className="text-xs text-muted-foreground mb-4">Tous les temps</p>
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={topScannedProducts} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
+              <BarChart data={stats?.topProducts ?? []} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
                 <XAxis type="number" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
                 <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: "var(--foreground)" }} tickLine={false} axisLine={false} />
@@ -110,28 +131,24 @@ function Dashboard() {
           <TableHeader>
             <TableRow>
               <TableHead>Produit</TableHead>
-              <TableHead>Producteur</TableHead>
               <TableHead>Date</TableHead>
-              <TableHead>Pays</TableHead>
               <TableHead>Appareil</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {recentScans.slice(0, 8).map((s) => {
-              const p = getProduct(s.productId);
-              const prod = p && getProducer(p.producerId);
-              return (
-                <TableRow key={s.id}>
-                  <TableCell className="font-medium">{p?.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{prod?.name}</TableCell>
-                  <TableCell className="text-muted-foreground">{format(new Date(s.date), "dd/MM/yyyy HH:mm", { locale: fr })}</TableCell>
-                  <TableCell>{s.country}</TableCell>
-                  <TableCell>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-muted">{s.device}</span>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+            {recentScans.map((s: any) => (
+              <TableRow key={s.id}>
+                <TableCell className="font-medium">
+                  {(s as { products?: { name?: string } }).products?.name ?? s.product_id}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {format(new Date(s.scanned_at), "dd/MM/yyyy HH:mm", { locale: fr })}
+                </TableCell>
+                <TableCell>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-muted">{s.device_type ?? "—"}</span>
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>

@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Sprout, Package, Radio, BarChart3, Settings,
-  LogOut, Bell, ChevronRight,
+  LogOut, Bell, ChevronRight, Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
@@ -15,13 +15,24 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-const nav = [
-  { to: "/dashboard",  label: "Dashboard",   icon: LayoutDashboard },
+// Navigation commune à tous les rôles connectés
+const NAV_COMMON = [
   { to: "/producers",  label: "Producteurs", icon: Sprout },
   { to: "/products",   label: "Produits",    icon: Package },
   { to: "/nfc",        label: "Liens NFC",   icon: Radio },
-  { to: "/stats",      label: "Statistiques",icon: BarChart3 },
-  { to: "/settings",   label: "Paramètres",  icon: Settings },
+] as const;
+
+// Uniquement Super Admin
+const NAV_ADMIN_ONLY = [
+  { to: "/dashboard",label: "Dashboard",    icon: LayoutDashboard },
+  { to: "/stats",    label: "Statistiques", icon: BarChart3 },
+  { to: "/users",    label: "Utilisateurs", icon: Users },
+  { to: "/settings", label: "Paramètres",   icon: Settings },
+] as const;
+
+// Collecteur
+const NAV_COLLECTEUR_ONLY = [
+  { to: "/settings", label: "Paramètres", icon: Settings },
 ] as const;
 
 const labels: Record<string, string> = {
@@ -54,6 +65,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
+  const isAdmin = user?.role === "Super Admin";
+  const nav = [
+    ...NAV_COMMON,
+    ...(isAdmin ? NAV_ADMIN_ONLY : NAV_COLLECTEUR_ONLY),
+  ];
+
   return (
     <div className="min-h-screen flex w-full bg-background">
       {/* Sidebar */}
@@ -85,8 +102,20 @@ export function AppLayout({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="px-4 py-4 border-t border-sidebar-border text-[11px] text-sidebar-foreground/60">
-          Naturalink © 2026
+        <div className="px-3 py-4 border-t border-sidebar-border space-y-2">
+          <button
+            onClick={() => {
+              logout();
+              navigate({ to: "/login" });
+            }}
+            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-sidebar-foreground/85 hover:bg-red-500/10 hover:text-red-500 transition-colors"
+          >
+            <LogOut size={18} />
+            Se déconnecter
+          </button>
+          <div className="px-3 pt-2 text-[11px] text-sidebar-foreground/60">
+            Naturalink © 2026
+          </div>
         </div>
       </aside>
 
