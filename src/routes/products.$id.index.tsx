@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/StatusBadge";
 import { StepIcon } from "@/components/StepIcon";
 import { NfcChip } from "@/components/NfcChip";
-import { Pencil, Copy, Archive, Radio, MapPin, Calendar, CheckCircle, Loader2 } from "lucide-react";
+import { Copy, Archive, Radio, MapPin, Calendar, CheckCircle, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { format } from "date-fns";
 import { toast } from "sonner";

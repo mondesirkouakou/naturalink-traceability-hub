@@ -95,7 +95,7 @@ function NfcPage() {
       <PageHeader
         title="Lien NFC"
         description={
-          <Link to="/products/$id/" params={{ id }} className="hover:underline">
+          <Link to="/products/$id" params={{ id }} className="hover:underline">
             {product.name}
           </Link> as any
         }
