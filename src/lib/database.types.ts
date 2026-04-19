@@ -45,6 +45,7 @@ export interface Database {
           photo_url: string | null;
           contact_email: string | null;
           contact_phone: string | null;
+          cooperative: string | null;
           created_at: string;
         };
         Insert: Omit<Database["public"]["Tables"]["producers"]["Row"], "id" | "created_at"> & {

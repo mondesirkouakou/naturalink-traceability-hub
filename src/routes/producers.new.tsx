@@ -42,6 +42,7 @@ function NewProducer() {
       // Create empty producer
       const payload = {
         name: fd.get("name") as string,
+        cooperative: fd.get("cooperative") as string || null,
         description: fd.get("description") as string || null,
         region: fd.get("region") as string,
         country: country,
@@ -51,7 +52,7 @@ function NewProducer() {
         contact_email: fd.get("email") as string || null,
         contact_phone: fd.get("phone") as string || null,
         photo_url: null as string | null,
-        user_id: user?.id || null, // Assigner le producteur au user actuel
+        user_id: user?.id || null,
       };
 
       const producer = (await createProducer(payload)) as { id: string };
@@ -117,12 +118,19 @@ function NewProducer() {
 
         <div className="lg:col-span-2 space-y-6">
           <Section title="Informations générales">
-            <Field label="Nom complet / Raison sociale" required>
-              <Input name="name" required placeholder="Coopérative …" />
-            </Field>
-            <Field label="Description">
-              <Textarea name="description" rows={4} placeholder="Une brève présentation du producteur…" />
-            </Field>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Field label="Nom du producteur" required>
+                <Input name="name" placeholder="Ex. Koffi Kouadio" required />
+              </Field>
+              <Field label="Coopérative (Optionnel)">
+                <Input name="cooperative" placeholder="Ex. ECAKO" />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Description">
+                  <Textarea name="description" placeholder="Quelques mots sur le producteur..." rows={3} />
+                </Field>
+              </div>
+            </div>
           </Section>
 
           <Section title="Localisation">
@@ -147,9 +155,8 @@ function NewProducer() {
           </Section>
 
           <Section title="Contact">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Email"><Input name="email" type="email" placeholder="contact@…" /></Field>
-              <Field label="Téléphone"><Input name="phone" placeholder="+225 …" /></Field>
+            <div className="grid sm:grid-cols-1 gap-4">
+              <Field label="Téléphone mobile (Contact principal)"><Input name="phone" placeholder="+225 07..." /></Field>
             </div>
           </Section>
 

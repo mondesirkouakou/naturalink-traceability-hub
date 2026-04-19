@@ -4,7 +4,7 @@ import type { ProducerInsert, ProducerUpdate } from "@/lib/database.types";
 export async function listProducers() {
   const { data, error } = await supabase
     .from("producers")
-    .select("*")
+    .select("*, products(id)")
     .order("created_at", { ascending: false });
 
   if (error) throw error;

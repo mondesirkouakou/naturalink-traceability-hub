@@ -1,16 +1,14 @@
-import { Leaf } from "lucide-react";
+import logo1 from "@/image/Logo_1.jpeg";
+import logo2 from "@/image/logo_2.jpeg";
 
 export function Logo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const map = { sm: { icon: 18, text: "text-base" }, md: { icon: 22, text: "text-lg" }, lg: { icon: 32, text: "text-2xl" } };
-  const s = map[size];
+  if (size === "sm") {
+    return (
+      <img src={logo2} alt="Naturalink" className="h-9 w-9 object-contain rounded-md" />
+    );
+  }
+  const heights = { md: "h-10", lg: "h-14" };
   return (
-    <div className="flex items-center gap-2">
-      <span className="grid place-items-center rounded-lg bg-accent text-accent-foreground p-1.5 shadow-sm">
-        <Leaf size={s.icon} strokeWidth={2.4} />
-      </span>
-      <span className={`font-bold tracking-tight ${s.text}`}>
-        NATURA<span className="text-accent">LINK</span>
-      </span>
-    </div>
+    <img src={logo1} alt="Naturalink" className={`${heights[size]} w-auto object-contain`} />
   );
 }

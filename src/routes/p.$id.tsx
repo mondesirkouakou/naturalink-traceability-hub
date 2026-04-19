@@ -7,9 +7,11 @@ import { StepIcon } from "@/components/StepIcon";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-  MapPin, Phone, Mail, Leaf, ShieldCheck, Radio, Calendar, ChevronRight,
+  MapPin, Phone, Mail, ShieldCheck, Radio, Calendar, ChevronRight, X, Users,
 } from "lucide-react";
-import { useEffect } from "react";
+import logo1 from "@/image/Logo_1.jpeg";
+import logo2 from "@/image/logo_2.jpeg";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/p/$id")({
   head: () => ({ meta: [{ title: "Traçabilité — Naturalink" }] }),
@@ -71,18 +73,14 @@ function PublicProductPage() {
   }
 
   const producer = product.producers as any;
+  const [producerOpen, setProducerOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-10 bg-background/90 backdrop-blur border-b border-border">
         <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-7 w-7 rounded-full bg-primary grid place-items-center">
-              <Leaf size={14} className="text-primary-foreground" />
-            </div>
-            <span className="font-bold text-sm tracking-tight">NATURALINK</span>
-          </div>
+          <img src={logo1} alt="Naturalink" className="h-8 w-auto object-contain" />
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Radio size={12} className="text-primary" />
             Scan NFC vérifié
@@ -139,8 +137,11 @@ function PublicProductPage() {
           {/* Producer card */}
           {producer && (
             <section>
-              <SectionTitle>Producteur</SectionTitle>
-              <div className="rounded-xl border bg-card p-4 flex gap-4 items-start shadow-sm">
+              <h2 className="text-xl font-bold mb-3">Le producteur</h2>
+              <button
+                onClick={() => setProducerOpen(true)}
+                className="w-full rounded-2xl border bg-card p-4 flex gap-4 items-center shadow-sm active:scale-[0.98] transition-transform text-left"
+              >
                 {producer.photo_url ? (
                   <img
                     src={producer.photo_url}
@@ -148,37 +149,26 @@ function PublicProductPage() {
                     className="h-14 w-14 rounded-full object-cover border shrink-0"
                   />
                 ) : (
-                  <div className="h-14 w-14 rounded-full bg-primary/10 grid place-items-center shrink-0">
-                    <Leaf size={20} className="text-primary" />
+                  <div className="h-14 w-14 rounded-full bg-primary/10 border grid place-items-center shrink-0">
+                    <Users size={24} className="text-primary" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold">{producer.name}</p>
+                  <p className="font-bold text-base leading-tight">{producer.name}</p>
+                  {producer.cooperative && (
+                    <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                      Coopérative {producer.cooperative}
+                    </p>
+                  )}
                   {(producer.region || producer.country) && (
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                      <MapPin size={11} />
-                      {[producer.city, producer.region, producer.country].filter(Boolean).join(", ")}
+                    <p className="flex items-center gap-1 text-sm mt-1 font-medium" style={{ color: "var(--primary)" }}>
+                      <MapPin size={13} />
+                      {[producer.city, producer.region].filter(Boolean).join(", ") || producer.country}
                     </p>
                   )}
-                  {producer.description && (
-                    <p className="text-xs text-muted-foreground mt-2 leading-relaxed line-clamp-3">
-                      {producer.description}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-3 mt-2">
-                    {producer.contact_email && (
-                      <a href={`mailto:${producer.contact_email}`} className="flex items-center gap-1 text-xs text-primary">
-                        <Mail size={11} />{producer.contact_email}
-                      </a>
-                    )}
-                    {producer.contact_phone && (
-                      <a href={`tel:${producer.contact_phone}`} className="flex items-center gap-1 text-xs text-primary">
-                        <Phone size={11} />{producer.contact_phone}
-                      </a>
-                    )}
-                  </div>
                 </div>
-              </div>
+                <ChevronRight size={20} className="text-muted-foreground shrink-0" />
+              </button>
             </section>
           )}
 
@@ -245,7 +235,7 @@ function PublicProductPage() {
           {/* Footer */}
           <footer className="pt-4 pb-2 border-t border-border text-center space-y-2">
             <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <Leaf size={12} className="text-primary" />
+              <img src={logo2} alt="" className="h-5 w-5 object-contain rounded" />
               <span>Traçabilité assurée par <strong className="text-foreground">Naturalink</strong></span>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -260,6 +250,104 @@ function PublicProductPage() {
           </footer>
         </div>
       </main>
+
+      {/* Producer bottom sheet */}
+      {producer && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300"
+            style={{ opacity: producerOpen ? 1 : 0, pointerEvents: producerOpen ? "auto" : "none" }}
+            onClick={() => setProducerOpen(false)}
+          />
+          {/* Sheet */}
+          <div
+            className="fixed bottom-0 left-0 right-0 z-50 bg-background rounded-t-3xl shadow-2xl transition-transform duration-300 ease-out max-h-[85vh] overflow-y-auto"
+            style={{ transform: producerOpen ? "translateY(0)" : "translateY(100%)" }}
+          >
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
+            </div>
+            {/* Close button */}
+            <div className="flex justify-end px-4 pt-1">
+              <button
+                onClick={() => setProducerOpen(false)}
+                className="h-8 w-8 rounded-full bg-muted grid place-items-center text-muted-foreground hover:bg-muted/80"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="px-5 pb-10 space-y-6">
+              {/* Producer hero */}
+              <div className="flex flex-col items-center text-center gap-3">
+                {producer.photo_url ? (
+                  <img
+                    src={producer.photo_url}
+                    alt={producer.name}
+                    className="h-24 w-24 rounded-full object-cover border-4 border-background shadow-lg"
+                  />
+                ) : (
+                  <div className="h-24 w-24 rounded-full bg-primary/10 border-4 border-background shadow-lg grid place-items-center">
+                    <Users size={36} className="text-primary" />
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-xl font-bold">{producer.name}</h3>
+                  {producer.cooperative && (
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      Coopérative {producer.cooperative}
+                    </p>
+                  )}
+                  {(producer.region || producer.city || producer.country) && (
+                    <p className="flex items-center justify-center gap-1 text-sm mt-1 font-medium" style={{ color: "var(--primary)" }}>
+                      <MapPin size={13} />
+                      {[producer.city, producer.region, producer.country].filter(Boolean).join(", ")}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Description */}
+              {producer.description && (
+                <div className="rounded-2xl bg-muted/40 p-4">
+                  <p className="text-sm leading-relaxed text-foreground">{producer.description}</p>
+                </div>
+              )}
+
+              {/* Contact */}
+              {(producer.contact_email || producer.contact_phone) && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Contact</p>
+                  {producer.contact_email && (
+                    <a
+                      href={`mailto:${producer.contact_email}`}
+                      className="flex items-center gap-3 rounded-xl border bg-card p-3 text-sm font-medium hover:bg-muted/40 transition-colors"
+                    >
+                      <span className="h-9 w-9 rounded-full grid place-items-center shrink-0" style={{ background: "color-mix(in oklab, var(--primary) 12%, transparent)", color: "var(--primary)" }}>
+                        <Mail size={16} />
+                      </span>
+                      <span className="truncate">{producer.contact_email}</span>
+                    </a>
+                  )}
+                  {producer.contact_phone && (
+                    <a
+                      href={`tel:${producer.contact_phone}`}
+                      className="flex items-center gap-3 rounded-xl border bg-card p-3 text-sm font-medium hover:bg-muted/40 transition-colors"
+                    >
+                      <span className="h-9 w-9 rounded-full grid place-items-center shrink-0" style={{ background: "color-mix(in oklab, var(--primary) 12%, transparent)", color: "var(--primary)" }}>
+                        <Phone size={16} />
+                      </span>
+                      <span>{producer.contact_phone}</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

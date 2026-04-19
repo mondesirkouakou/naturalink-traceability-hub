@@ -8,11 +8,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useQuery } from "@tanstack/react-query";
-import { getProducer } from "@/lib/api/producers";
-import { MapPin, Mail, Phone, Pencil, Calendar, Package } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { getProducer, updateProducer } from "@/lib/api/producers";
+import { MapPin, Mail, Phone, Calendar, Package, Save } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid,
 } from "recharts";
@@ -24,11 +25,40 @@ export const Route = createFileRoute("/producers/$id")({
 
 function ProducerDetail() {
   const { id } = useParams({ from: "/producers/$id" });
+  const queryClient = useQueryClient();
   
   const { data, isLoading } = useQuery({
     queryKey: ["producer", id],
     queryFn: () => getProducer(id),
   });
+
+  const updateMutation = useMutation({
+    mutationFn: (payload: any) => updateProducer(id, payload),
+    onSuccess: () => {
+      toast.success("Informations mises à jour avec succès !");
+      queryClient.invalidateQueries({ queryKey: ["producer", id] });
+      queryClient.invalidateQueries({ queryKey: ["producers"] });
+    },
+    onError: (err: any) => {
+      toast.error(err.message || "Erreur lors de la mise à jour");
+    }
+  });
+
+  const handleUpdate = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const payload = {
+      name: fd.get("name") as string,
+      cooperative: fd.get("cooperative") as string || null,
+      contact_email: fd.get("contact_email") as string || null,
+      contact_phone: fd.get("contact_phone") as string || null,
+      country: fd.get("country") as string,
+      region: fd.get("region") as string,
+      city: fd.get("city") as string || null,
+      description: fd.get("description") as string || null,
+    };
+    updateMutation.mutate(payload);
+  };
 
   const p = data as any;
 
@@ -56,7 +86,6 @@ function ProducerDetail() {
       <PageHeader
         title={p.name}
         description={`${p.region} · ${p.country}`}
-        actions={<Button className="bg-primary hover:bg-primary/90 text-primary-foreground"><Pencil size={16} className="mr-1.5" />Modifier</Button>}
       />
 
       <div className="rounded-xl border bg-card p-6 shadow-sm flex flex-col md:flex-row gap-6 mb-6">
@@ -75,8 +104,7 @@ function ProducerDetail() {
           </div>
           <p className="text-sm text-muted-foreground max-w-2xl">{p.description}</p>
           <div className="flex flex-wrap gap-4 text-sm pt-1">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Mail size={14} />{p.contact_email}</span>
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground"><Phone size={14} />{p.contact_phone}</span>
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground font-medium"><Phone size={14} className="text-primary" />{p.contact_phone || "Non renseigné"}</span>
           </div>
         </div>
       </div>
@@ -89,18 +117,26 @@ function ProducerDetail() {
         </TabsList>
 
         <TabsContent value="info">
-          <div className="rounded-xl border bg-card p-5 shadow-sm grid sm:grid-cols-2 gap-4">
-            <Field label="Nom"><Input defaultValue={p.name} /></Field>
-            <Field label="Email"><Input defaultValue={p.contact_email || ""} /></Field>
-            <Field label="Téléphone"><Input defaultValue={p.contact_phone || ""} /></Field>
-            <Field label="Pays"><Input defaultValue={p.country} /></Field>
-            <Field label="Région"><Input defaultValue={p.region} /></Field>
-            <Field label="Ville"><Input defaultValue={p.city || ""} /></Field>
-            <div className="sm:col-span-2">
-              <Label className="text-sm">Description</Label>
-              <Textarea defaultValue={p.description || ""} rows={3} />
+          <form onSubmit={handleUpdate} className="rounded-xl border bg-card p-5 shadow-sm space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Field label="Nom"><Input name="name" defaultValue={p.name} required /></Field>
+              <Field label="Coopérative"><Input name="cooperative" defaultValue={p.cooperative || ""} /></Field>
+              <Field label="Téléphone mobile (Contact principal)"><Input name="contact_phone" defaultValue={p.contact_phone || ""} placeholder="Ex. +225 07..." /></Field>
+              <Field label="Pays"><Input name="country" defaultValue={p.country} required /></Field>
+              <Field label="Région"><Input name="region" defaultValue={p.region} required /></Field>
+              <Field label="Ville"><Input name="city" defaultValue={p.city || ""} /></Field>
+              <div className="sm:col-span-2">
+                <Label className="text-sm">Description</Label>
+                <Textarea name="description" defaultValue={p.description || ""} rows={3} />
+              </div>
             </div>
-          </div>
+            <div className="flex justify-end pt-2">
+               <Button type="submit" disabled={updateMutation.isPending} className="bg-primary hover:bg-primary/90 text-primary-foreground text-sm">
+                 {updateMutation.isPending ? <Loader2 size={16} className="mr-1.5 animate-spin"/> : <Save size={16} className="mr-1.5" />}
+                 Enregistrer les modifications
+               </Button>
+            </div>
+          </form>
         </TabsContent>
 
         <TabsContent value="products">
