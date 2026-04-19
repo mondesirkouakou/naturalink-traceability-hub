@@ -16,7 +16,25 @@ import { useEffect, useState } from "react";
 export const Route = createFileRoute("/p/$id")({
   head: () => ({ meta: [{ title: "Traçabilité — Naturalink" }] }),
   component: PublicProductPage,
+  errorComponent: PublicErrorPage,
 });
+
+function PublicErrorPage() {
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center px-4">
+      <div className="max-w-sm text-center space-y-4">
+        <div className="h-16 w-16 mx-auto rounded-full bg-muted grid place-items-center">
+          <ShieldCheck size={28} className="text-muted-foreground" />
+        </div>
+        <h1 className="text-xl font-bold">Produit introuvable</h1>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          Ce lien NFC ne correspond à aucun produit enregistré sur Naturalink.
+          Il est possible que le produit ait été retiré ou que le sticker soit endommagé.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function PublicProductPage() {
   const { id } = Route.useParams();
