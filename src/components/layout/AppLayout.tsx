@@ -76,7 +76,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground sticky top-0 h-screen">
         <div className="px-5 py-5 border-b border-sidebar-border">
-          <Logo size="md" />
+          <Logo size="md" sidebar />
           <p className="mt-1.5 text-[11px] uppercase tracking-wider text-sidebar-foreground/60">
             Traçabilité NFC
           </p>
