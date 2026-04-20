@@ -6,7 +6,10 @@ import { PageHeader } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, RefreshCw, AlertTriangle, Loader2 } from "lucide-react";
+import {
+  Copy, Download, RefreshCw, AlertTriangle, Loader2,
+  Nfc, X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -16,7 +19,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { v4 as uuid } from "uuid";
 import { format } from "date-fns";
 
@@ -35,6 +38,8 @@ function NfcPage() {
   });
 
   const [history, setHistory] = useState<{ url: string; date: string; status: "Actif" | "Désactivé" }[]>([]);
+  const [nfcWriting, setNfcWriting] = useState(false);
+  const nfcAbort = useRef<AbortController | null>(null);
 
   const regenerateMut = useMutation({
     mutationFn: async () => {
@@ -45,8 +50,8 @@ function NfcPage() {
     onSuccess: (newUrl) => {
       const oldUrl = product?.nfc_url ?? "";
       setHistory((h) => [
-        { url: newUrl,  date: new Date().toISOString(), status: "Actif" },
-        { url: oldUrl,  date: new Date().toISOString(), status: "Désactivé" },
+        { url: newUrl, date: new Date().toISOString(), status: "Actif" },
+        { url: oldUrl, date: new Date().toISOString(), status: "Désactivé" },
         ...h.map((x) => ({ ...x, status: "Désactivé" as const })),
       ]);
       qc.invalidateQueries({ queryKey: ["product", id] });
@@ -73,6 +78,34 @@ function NfcPage() {
 
   const producer = product.producers as any;
   const currentUrl = product.nfc_url ?? nfcUrl(id);
+
+  const writeNfc = async () => {
+    if (nfcWriting) {
+      nfcAbort.current?.abort();
+      return;
+    }
+    if (!("NDEFReader" in window)) {
+      toast.error("NFC non supporté — utilisez Chrome sur Android");
+      return;
+    }
+    const ctrl = new AbortController();
+    nfcAbort.current = ctrl;
+    setNfcWriting(true);
+    try {
+      const ndef = new (window as any).NDEFReader();
+      await ndef.write(
+        { records: [{ recordType: "url", data: currentUrl }] },
+        { signal: ctrl.signal },
+      );
+      toast.success("Sticker NFC programmé avec succès !");
+    } catch (err: any) {
+      if (err.name === "AbortError") toast.info("Programmation annulée");
+      else if (err.name === "NotAllowedError") toast.error("Permission NFC refusée");
+      else toast.error("Erreur NFC : " + (err.message ?? "inconnue"));
+    } finally {
+      setNfcWriting(false);
+    }
+  };
 
   const copy = () => { navigator.clipboard.writeText(currentUrl); toast.success("Lien copié"); };
   const download = () => {
@@ -123,6 +156,7 @@ function NfcPage() {
         <div id="qr-big" className="p-5 bg-white rounded-xl border shadow-sm">
           <QRCodeSVG value={currentUrl} size={240} level="H" fgColor="#1B5E20" />
         </div>
+
         <div className="flex-1 space-y-4 w-full">
           <div>
             <p className="text-xs uppercase tracking-wider text-muted-foreground">URL NFC</p>
@@ -130,11 +164,28 @@ function NfcPage() {
               {currentUrl}
             </div>
           </div>
+
           <div className="flex gap-2 flex-wrap">
-            <Button onClick={copy} variant="outline"><Copy size={15} className="mr-1.5" />Copier le lien</Button>
-            <Button onClick={download} className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              <Download size={15} className="mr-1.5" />Télécharger QR Code (SVG)
+            <Button onClick={copy} variant="outline">
+              <Copy size={15} className="mr-1.5" />Copier le lien
             </Button>
+
+            <Button onClick={download} className="bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Download size={15} className="mr-1.5" />Télécharger QR Code
+            </Button>
+
+            <Button
+              onClick={writeNfc}
+              variant={nfcWriting ? "destructive" : "outline"}
+              className={!nfcWriting ? "border-primary text-primary hover:bg-primary/10" : ""}
+            >
+              {nfcWriting ? (
+                <><Loader2 size={15} className="mr-1.5 animate-spin" />Approchez le sticker… <X size={14} className="ml-2" /></>
+              ) : (
+                <><Nfc size={15} className="mr-1.5" />Programmer NFC</>
+              )}
+            </Button>
+
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" className="text-destructive hover:text-destructive">
@@ -163,6 +214,13 @@ function NfcPage() {
               </AlertDialogContent>
             </AlertDialog>
           </div>
+
+          {nfcWriting && (
+            <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary">
+              <Nfc size={18} className="shrink-0 animate-pulse" />
+              <span>Approchez votre téléphone d'un sticker NFC vierge. Appuyez sur le bouton rouge pour annuler.</span>
+            </div>
+          )}
         </div>
       </div>
 

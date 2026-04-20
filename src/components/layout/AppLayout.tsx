@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard, Sprout, Package, Radio, BarChart3, Settings,
-  LogOut, Bell, ChevronRight, Users,
+  LogOut, Bell, ChevronRight, Users, Menu,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,6 +13,9 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 // Navigation commune à tous les rôles connectés
@@ -60,10 +63,60 @@ function Breadcrumbs() {
   );
 }
 
+function SidebarNav({
+  nav, pathname, onNavigate, logout,
+}: {
+  nav: readonly { to: string; label: string; icon: React.ComponentType<{ size?: number }> }[];
+  pathname: string;
+  onNavigate: () => void;
+  logout: () => void;
+}) {
+  const navigate = useNavigate();
+  return (
+    <>
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
+        {nav.map((item) => {
+          const active = pathname === item.to || pathname.startsWith(item.to + "/");
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                active
+                  ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                  : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              )}
+            >
+              <Icon size={18} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="px-3 py-4 border-t border-sidebar-border space-y-2">
+        <button
+          onClick={() => { logout(); navigate({ to: "/login" }); onNavigate(); }}
+          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-sidebar-foreground/85 hover:bg-red-500/10 hover:text-red-500 transition-colors"
+        >
+          <LogOut size={18} />
+          Se déconnecter
+        </button>
+        <div className="px-3 pt-2 text-[11px] text-sidebar-foreground/60">
+          Naturalink © 2026
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function AppLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAdmin = user?.role === "Super Admin";
   const nav = [
@@ -73,7 +126,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex w-full bg-background">
-      {/* Sidebar */}
+      {/* Sidebar desktop */}
       <aside className="hidden md:flex w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground sticky top-0 h-screen">
         <div className="px-5 py-5 border-b border-sidebar-border">
           <Logo size="md" />
@@ -81,48 +134,38 @@ export function AppLayout({ children }: { children: ReactNode }) {
             Traçabilité NFC
           </p>
         </div>
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
-          {nav.map((item) => {
-            const active = pathname === item.to || pathname.startsWith(item.to + "/");
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                  active
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                    : "text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                )}
-              >
-                <Icon size={18} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="px-3 py-4 border-t border-sidebar-border space-y-2">
-          <button
-            onClick={() => {
-              logout();
-              navigate({ to: "/login" });
-            }}
-            className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-sidebar-foreground/85 hover:bg-red-500/10 hover:text-red-500 transition-colors"
-          >
-            <LogOut size={18} />
-            Se déconnecter
-          </button>
-          <div className="px-3 pt-2 text-[11px] text-sidebar-foreground/60">
-            Naturalink © 2026
-          </div>
-        </div>
+        <SidebarNav nav={nav} pathname={pathname} onNavigate={() => {}} logout={logout} />
       </aside>
+
+      {/* Sidebar mobile (Sheet) */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="w-72 p-0 bg-sidebar text-sidebar-foreground flex flex-col">
+          <SheetHeader className="px-5 py-5 border-b border-sidebar-border">
+            <SheetTitle className="text-left">
+              <Logo size="md" />
+              <p className="mt-1.5 text-[11px] uppercase tracking-wider text-sidebar-foreground/60">
+                Traçabilité NFC
+              </p>
+            </SheetTitle>
+          </SheetHeader>
+          <SidebarNav nav={nav} pathname={pathname} onNavigate={() => setMobileMenuOpen(false)} logout={logout} />
+        </SheetContent>
+      </Sheet>
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-16 bg-card/90 backdrop-blur border-b flex items-center justify-between px-4 md:px-6">
-          <div className="md:hidden"><Logo size="sm" /></div>
+          <div className="flex items-center gap-3 md:hidden">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Ouvrir le menu"
+            >
+              <Menu size={22} />
+            </Button>
+            <Logo size="sm" />
+          </div>
           <div className="hidden md:block"><Breadcrumbs /></div>
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" className="relative">

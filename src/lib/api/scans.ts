@@ -1,19 +1,10 @@
 import { supabase } from "@/lib/supabase";
-import type { DeviceType } from "@/lib/database.types";
 
-export async function logScan(
-  productId: string,
-  options?: { deviceType?: DeviceType; countryCode?: string; appVersion?: string }
-) {
-  const { error } = await supabase.from("scan_logs").insert({
-    product_id: productId,
-    device_type: options?.deviceType ?? "unknown",
-    country_code: options?.countryCode ?? null,
-    app_version: options?.appVersion ?? null,
-  });
-
-  // Non bloquant : on log l'erreur mais on ne la propage pas
-  if (error) console.error("[scan_logs] Échec enregistrement scan :", error.message);
+export async function logScan(productId: string) {
+  // RPC SECURITY DEFINER : accessible par anon, bypasse RLS
+  // insère dans scan_logs ET incrémente products.scan_count atomiquement
+  const { error } = await (supabase.rpc as any)("log_product_scan", { product_id_arg: productId });
+  if (error) console.error("[logScan] Échec :", error.message);
 }
 
 export async function getScanTrend(productId?: string, days = 30) {
