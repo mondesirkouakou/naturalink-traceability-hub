@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>Documentation — Génération de QR Codes NaturaLink</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Fira+Mono:wght@400;500&display=swap');
+
+  :root {
+    --green-dark:  #1B5E20;
+    --green-mid:   #2E7D32;
+    --green-light: #E8F5E9;
+    --green-border:#A5D6A7;
+    --gray-dark:   #212121;
+    --gray-mid:    #616161;
+    --gray-light:  #F5F5F5;
+    --code-bg:     #1e1e2e;
+    --code-fg:     #cdd6f4;
+    --accent:      #388E3C;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 11pt;
+    color: var(--gray-dark);
+    line-height: 1.65;
+    background: #fff;
+  }
+
+  /* ── Cover page ── */
+  .cover {
+    page-break-after: always;
+    background: var(--green-dark);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 60px 80px;
+    text-align: center;
+  }
+  .cover .logo-circle {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    border: 3px solid rgba(255,255,255,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px; margin-bottom: 32px;
+  }
+  .cover h1 { font-size: 30pt; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 10px; }
+  .cover h2 { font-size: 16pt; font-weight: 400; opacity: 0.85; margin-bottom: 40px; }
+  .cover .subtitle {
+    font-size: 12pt; opacity: 0.7;
+    border-top: 1px solid rgba(255,255,255,0.3);
+    padding-top: 20px; max-width: 520px;
+  }
+  .cover .meta {
+    margin-top: 48px; font-size: 9pt; opacity: 0.55;
+  }
+
+  /* ── TOC ── */
+  .toc { page-break-after: always; padding: 48px 72px; }
+  .toc h2 { font-size: 18pt; color: var(--green-dark); border-bottom: 2px solid var(--green-border); padding-bottom: 8px; margin-bottom: 24px; }
+  .toc ol { list-style: decimal; padding-left: 20px; }
+  .toc li { margin: 8px 0; font-size: 11pt; }
+  .toc li a { color: var(--green-mid); text-decoration: none; }
+  .toc li span { float: right; color: var(--gray-mid); font-size: 9pt; }
+  .toc .sub { margin-left: 24px; list-style: disc; }
+
+  /* ── Sections ── */
+  .section { padding: 44px 72px; }
+  .section + .section { border-top: 1px solid #E0E0E0; }
+  .page-break { page-break-before: always; }
+
+  h2.section-title {
+    font-size: 16pt; font-weight: 700; color: var(--green-dark);
+    border-bottom: 2px solid var(--green-border);
+    padding-bottom: 8px; margin-bottom: 20px;
+  }
+  h3 { font-size: 12pt; font-weight: 600; color: var(--green-mid); margin: 20px 0 8px; }
+  h4 { font-size: 11pt; font-weight: 600; color: var(--gray-dark); margin: 14px 0 6px; }
+
+  p { margin-bottom: 10px; }
+
+  /* ── Code blocks ── */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border-radius: 6px;
+    padding: 16px 18px;
+    font-family: 'Fira Mono', monospace;
+    font-size: 8.5pt;
+    overflow-x: auto;
+    margin: 12px 0 16px;
+    line-height: 1.55;
+    border-left: 4px solid var(--green-mid);
+  }
+  code {
+    background: #F1F8E9;
+    color: var(--green-dark);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'Fira Mono', monospace;
+    font-size: 8.5pt;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+  /* ── Info / note boxes ── */
+  .info-box {
+    background: var(--green-light);
+    border-left: 4px solid var(--green-mid);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 10pt;
+  }
+  .info-box strong { color: var(--green-dark); }
+
+  .warn-box {
+    background: #FFF8E1;
+    border-left: 4px solid #F9A825;
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 10pt;
+  }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 9.5pt; }
+  th { background: var(--green-dark); color: #fff; padding: 9px 12px; text-align: left; }
+  td { padding: 8px 12px; border-bottom: 1px solid #E0E0E0; }
+  tr:nth-child(even) td { background: var(--gray-light); }
+  td code { font-size: 8pt; }
+
+  /* ── Architecture diagram ── */
+  .arch {
+    font-family: 'Fira Mono', monospace;
+    font-size: 7.5pt;
+    background: var(--gray-light);
+    border: 1px solid #E0E0E0;
+    border-radius: 6px;
+    padding: 16px 20px;
+    line-height: 1.5;
+    white-space: pre;
+    margin: 14px 0;
+  }
+
+  /* ── Step list ── */
+  .steps ol { padding-left: 22px; }
+  .steps li { margin: 8px 0; }
+  .steps li strong { color: var(--green-dark); }
+
+  /* ── Flow grid ── */
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .flow-card {
+    border: 1px solid var(--green-border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    background: var(--green-light);
+  }
+  .flow-card .num {
+    font-size: 18pt; font-weight: 700;
+    color: var(--green-dark); line-height: 1;
+  }
+  .flow-card p { font-size: 9.5pt; margin: 4px 0 0; }
+
+  /* ── Footer ── */
+  @page {
+    margin: 18mm 20mm;
+    @bottom-center {
+      content: "NaturaLink — Documentation QR Code  |  Page " counter(page) " / " counter(pages);
+      font-size: 8pt;
+      color: #9E9E9E;
+    }
+    @top-right {
+      content: "Confidentiel";
+      font-size: 7pt;
+      color: #BDBDBD;
+    }
+  }
+  @page :first { @bottom-center { content: ""; } @top-right { content: ""; } }
+
+  .tag {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green-dark);
+    border: 1px solid var(--green-border);
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    margin: 2px 2px;
+    vertical-align: middle;
+  }
+
+  hr.light { border: none; border-top: 1px solid #E0E0E0; margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ COVER ═══════════════════════════════ -->
+<div class="cover">
+  <div class="logo-circle">🌿</div>
+  <h1>NaturaLink</h1>
+  <h2>Génération &amp; Gestion de QR Codes<br/>— Documentation Technique —</h2>
+  <div class="subtitle">
+    Ce document décrit en détail l'architecture, les bibliothèques, le schéma de base de données
+    et le code utilisés pour implémenter la fonctionnalité de QR codes uniques dans l'application
+    web NaturaLink Traceability Hub.
+  </div>
+  <div class="meta">Version 1.0 · Juin 2026 · NaturaLink Traceability Hub</div>
+</div>
+
+<!-- ═══════════════════════════════ TOC ══════════════════════════════════ -->
+<div class="toc">
+  <h2>Table des matières</h2>
+  <ol>
+    <li><a href="#intro">Introduction &amp; Contexte</a></li>
+    <li><a href="#stack">Stack technique &amp; dépendances</a></li>
+    <li><a href="#schema">Schéma de base de données</a>
+      <ul class="sub">
+        <li>Table <code>products</code></li>
+        <li>Table <code>scan_logs</code></li>
+        <li>Fonction RPC <code>log_product_scan</code></li>
+      </ul>
+    </li>
+    <li><a href="#generation">Génération du QR Code</a>
+      <ul class="sub">
+        <li>Génération de l'identifiant unique (UUID)</li>
+        <li>Construction de l'URL NFC</li>
+        <li>Rendu du QR Code avec qrcode.react</li>
+      </ul>
+    </li>
+    <li><a href="#ui">Interfaces utilisateur</a>
+      <ul class="sub">
+        <li>Étape 5 du wizard de création produit</li>
+        <li>Page de détail produit (onglet NFC)</li>
+        <li>Page de gestion NFC complète</li>
+      </ul>
+    </li>
+    <li><a href="#download">Téléchargement du QR Code (SVG)</a></li>
+    <li><a href="#nfc">Écriture NFC sur sticker</a>
+      <ul class="sub">
+        <li>Android — Web NFC API (NDEFReader)</li>
+        <li>iOS — Apple Shortcut Generator</li>
+      </ul>
+    </li>
+    <li><a href="#scan">Page publique de scan</a></li>
+    <li><a href="#tracking">Suivi des scans</a></li>
+    <li><a href="#security">Sécurité &amp; Row Level Security</a></li>
+    <li><a href="#env">Variables d'environnement</a></li>
+    <li><a href="#flow">Flux complet (schéma)</a></li>
+    <li><a href="#resume">Résumé — fichiers clés</a></li>
+    <li><a href="#adapt">Guide d'adaptation pour un projet similaire</a></li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════ 1 · INTRODUCTION ══════════════════════════ -->
+<div class="section" id="intro">
+  <h2 class="section-title">1 · Introduction &amp; Contexte</h2>
+  <p>
+    NaturaLink est une application web de <strong>traçabilité agricole</strong> permettant à des
+    producteurs de certifier l'origine et la chaîne de traitement de leurs produits. Chaque produit
+    reçoit un <strong>QR Code unique</strong> (et optionnellement un tag NFC) que le consommateur
+    peut scanner pour accéder à une page publique affichant toutes les informations de traçabilité.
+  </p>
+  <p>
+    Le même mécanisme peut être réutilisé pour n'importe quel objet physique nécessitant une
+    identité numérique unique : étiquettes de vêtements, packaging de produits cosmétiques,
+    certificats d'authenticité, etc.
+  </p>
+
+  <div class="flow-grid">
+    <div class="flow-card">
+      <div class="num">1</div>
+      <p><strong>Créer</strong> un produit → génération automatique d'un UUID + URL unique</p>
+    </div>
+    <div class="flow-card">
+      <div class="num">2</div>
+      <p><strong>Générer</strong> le QR Code → affiché &amp; téléchargeable en SVG</p>
+    </div>
+    <div class="flow-card">
+      <div class="num">3</div>
+      <p><strong>Scanner</strong> → page publique avec détails + compteur de scans</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 2 · STACK ════════════════════════════════ -->
+<div class="section page-break" id="stack">
+  <h2 class="section-title">2 · Stack technique &amp; dépendances</h2>
+
+  <h3>Framework &amp; UI</h3>
+  <table>
+    <tr><th>Technologie</th><th>Version</th><th>Rôle</th></tr>
+    <tr><td>React</td><td>19</td><td>Interface utilisateur</td></tr>
+    <tr><td>TanStack Start</td><td>latest</td><td>Framework full-stack (routing SSR/SPA)</td></tr>
+    <tr><td>TanStack Query</td><td>v5</td><td>Fetching &amp; cache des données</td></tr>
+    <tr><td>TypeScript</td><td>5.x</td><td>Typage statique</td></tr>
+    <tr><td>Tailwind CSS</td><td>v4</td><td>Styles utilitaires</td></tr>
+  </table>
+
+  <h3>Bibliothèque QR Code</h3>
+  <table>
+    <tr><th>Package</th><th>Version</th><th>Description</th></tr>
+    <tr>
+      <td><code>qrcode.react</code></td><td>4.2.0</td>
+      <td>Génère un QR Code directement en React sous forme de SVG ou Canvas.
+          Composants disponibles : <code>&lt;QRCodeSVG&gt;</code> et <code>&lt;QRCodeCanvas&gt;</code>.</td>
+    </tr>
+  </table>
+
+  <h4>Installation</h4>
+  <pre><code>npm install qrcode.react</code></pre>
+
+  <h4>Import dans un composant React</h4>
+  <pre><code>import { QRCodeSVG } from "qrcode.react";</code></pre>
+
+  <h3>Identifiant unique</h3>
+  <table>
+    <tr><th>Package</th><th>Version</th><th>Description</th></tr>
+    <tr>
+      <td><code>uuid</code></td><td>13.0.0</td>
+      <td>Génère des UUID v4 (identifiant universel unique) pour chaque produit.</td>
+    </tr>
+  </table>
+  <pre><code>npm install uuid
+# types
+npm install -D @types/uuid</code></pre>
+
+  <h3>Backend</h3>
+  <table>
+    <tr><th>Service</th><th>Rôle</th></tr>
+    <tr><td>Supabase (PostgreSQL)</td><td>Base de données, authentification, stockage photos</td></tr>
+    <tr><td>Row Level Security (RLS)</td><td>Contrôle d'accès aux données par ligne</td></tr>
+    <tr><td>Supabase RPC</td><td>Fonction SQL exécutée côté serveur pour logger les scans</td></tr>
+  </table>
+
+  <h3>NFC (optionnel)</h3>
+  <table>
+    <tr><th>API</th><th>Support</th><th>Rôle</th></tr>
+    <tr><td>Web NFC API (<code>NDEFReader</code>)</td><td>Chrome Android uniquement</td><td>Écriture de l'URL sur un sticker NFC physique</td></tr>
+    <tr><td>Apple Shortcut (XML plist)</td><td>iOS</td><td>Raccourci Shortcuts pour écrire l'URL via NFC Tools</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════ 3 · SCHÉMA BDD ═══════════════════════════ -->
+<div class="section page-break" id="schema">
+  <h2 class="section-title">3 · Schéma de base de données</h2>
+  <p>Fichier : <code>supabase/migrations/001_initial_schema.sql</code></p>
+
+  <h3>3.1 Table <code>products</code></h3>
+  <p>Chaque ligne représente un produit. Les champs critiques pour le QR code sont <code>id</code> (UUID du produit) et <code>nfc_url</code> (URL complète encodée dans le QR).</p>
+
+  <pre><code>CREATE TABLE IF NOT EXISTS products (
+  id                UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  producer_id       UUID          NOT NULL REFERENCES producers(id),
+  name              VARCHAR(255)  NOT NULL,
+  category          VARCHAR(100)  NOT NULL,
+  short_description VARCHAR(500),
+  long_description  TEXT,
+  main_photo_url    TEXT,
+  region            VARCHAR(100)  NOT NULL,
+  country           VARCHAR(100)  NOT NULL DEFAULT 'Côte d''Ivoire',
+  status            VARCHAR(20)   NOT NULL DEFAULT 'draft'
+                    CHECK (status IN ('draft', 'active', 'archived')),
+  nfc_url           TEXT,         -- URL complète encodée dans le QR Code
+  scan_count        INTEGER       NOT NULL DEFAULT 0,
+  created_at        TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ   NOT NULL DEFAULT now()
+);</code></pre>
+
+  <div class="info-box">
+    <strong>Note :</strong> Le champ <code>nfc_url</code> est un simple champ <code>TEXT</code>
+    (pas une colonne calculée). Cela permet de changer le domaine de base sans modifier tous les
+    enregistrements. La migration <code>005_fix_nfc_url_column.sql</code> a converti ce champ
+    d'une colonne <code>GENERATED ALWAYS AS</code> vers un <code>TEXT</code> ordinaire.
+  </div>
+
+  <h3>3.2 Table <code>scan_logs</code></h3>
+  <p>Chaque scan d'un QR code insère une ligne dans cette table.</p>
+
+  <pre><code>CREATE TABLE IF NOT EXISTS scan_logs (
+  id           UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id   UUID         NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  scanned_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  device_type  VARCHAR(50)  CHECK (device_type IN ('android', 'ios', 'unknown')),
+  country_code VARCHAR(10),
+  app_version  VARCHAR(20)
+);</code></pre>
+
+  <h3>3.3 Fonction RPC <code>log_product_scan</code></h3>
+  <p>
+    Fichier : <code>supabase/migrations/007_public_scan_rpc.sql</code><br/>
+    Cette fonction SQL est appelée depuis le frontend anonyme. Elle est déclarée
+    <code>SECURITY DEFINER</code> pour contourner le Row Level Security et permettre
+    à n'importe quel utilisateur (même non authentifié) de logger un scan.
+  </p>
+
+  <pre><code>CREATE OR REPLACE FUNCTION public.log_product_scan(product_id_arg UUID)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  -- 1. Insérer dans scan_logs
+  INSERT INTO scan_logs (product_id, device_type)
+  VALUES (product_id_arg, 'unknown');
+
+  -- 2. Incrémenter le compteur de scans du produit
+  UPDATE products
+  SET scan_count = COALESCE(scan_count, 0) + 1
+  WHERE id = product_id_arg;
+END;
+$$;</code></pre>
+
+  <div class="warn-box">
+    <strong>⚠ Sécurité :</strong> Une fonction <code>SECURITY DEFINER</code> s'exécute avec les
+    droits du propriétaire (superuser). Elle doit être utilisée avec précaution. Ici, elle se
+    limite à deux opérations précises : insérer un log et incrémenter un compteur.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 4 · GÉNÉRATION ═══════════════════════════ -->
+<div class="section page-break" id="generation">
+  <h2 class="section-title">4 · Génération du QR Code</h2>
+
+  <h3>4.1 Génération de l'identifiant unique (UUID)</h3>
+  <p>
+    Lors de la création d'un produit, un UUID v4 est généré côté client via la bibliothèque
+    <code>uuid</code>. Cet identifiant sera à la fois la clé primaire du produit en base de données
+    et l'identifiant contenu dans l'URL du QR Code.
+  </p>
+  <p>Fichier : <code>src/routes/products.new.tsx</code></p>
+  <pre><code>import { v4 as uuidv4 } from "uuid";
+
+// Génération d'un UUID unique à la création du produit
+const nfcId = uuidv4();
+// Exemple : "a1b2c3d4-e5f6-7890-abcd-ef1234567890"</code></pre>
+
+  <h3>4.2 Construction de l'URL NFC/QR</h3>
+  <p>Fichier : <code>src/lib/utils.ts</code> (lignes 10–15)</p>
+  <p>
+    L'URL encodée dans le QR Code pointe vers la page publique de scan.
+    La base de l'URL est configurable via une variable d'environnement.
+  </p>
+  <pre><code>export function nfcUrl(nfcId: string): string {
+  const base =
+    import.meta.env.VITE_NFC_BASE_URL?.replace(/\/$/, "") ??
+    `${window.location.origin}/p`;
+  return `${base}/${nfcId}`;
+}
+
+// Exemple de résultat :
+// "https://naturalink.app/p/a1b2c3d4-e5f6-7890-abcd-ef1234567890"</code></pre>
+
+  <div class="info-box">
+    <strong>Bonne pratique :</strong> Toujours configurer <code>VITE_NFC_BASE_URL</code> en
+    production pour éviter que l'URL générée contienne <code>localhost</code> ou un domaine
+    de preview temporaire.
+  </div>
+
+  <h3>4.3 Sauvegarde en base de données</h3>
+  <pre><code>// Lors de la création du produit (products.new.tsx)
+const product = await createProduct({
+  id:       nfcId,           // UUID = clé primaire
+  nfc_url:  nfcUrl(nfcId),   // URL complète stockée dans la BDD
+  name:     formData.name,
+  // ... autres champs
+});</code></pre>
+
+  <h3>4.4 Rendu du QR Code avec <code>qrcode.react</code></h3>
+  <p>
+    Le composant <code>&lt;QRCodeSVG&gt;</code> prend en entrée la valeur à encoder (l'URL) et
+    des options de style. Il génère un SVG directement dans le DOM, ce qui facilite le
+    téléchargement et l'impression.
+  </p>
+
+  <pre><code>import { QRCodeSVG } from "qrcode.react";
+
+// Utilisation de base
+&lt;QRCodeSVG
+  value={nfcUrl(product.id)}   // URL encodée dans le QR
+  size={240}                   // Taille en pixels
+  level="H"                    // Correction d'erreur : L | M | Q | H
+  fgColor="#1B5E20"            // Couleur du QR (vert NaturaLink)
+  bgColor="#FFFFFF"            // Fond blanc (par défaut)
+/&gt;</code></pre>
+
+  <table>
+    <tr><th>Prop</th><th>Valeur utilisée</th><th>Explication</th></tr>
+    <tr><td><code>value</code></td><td>URL du produit</td><td>Données encodées dans le QR Code</td></tr>
+    <tr><td><code>size</code></td><td>180 / 220 / 240 px</td><td>Taille du QR (selon le contexte)</td></tr>
+    <tr><td><code>level</code></td><td><code>"H"</code></td><td>Correction d'erreur maximale (30 %) — recommandé pour impression sur textile</td></tr>
+    <tr><td><code>fgColor</code></td><td><code>#1B5E20</code></td><td>Couleur de la charte graphique NaturaLink</td></tr>
+    <tr><td><code>bgColor</code></td><td><code>#FFFFFF</code></td><td>Fond blanc pour garantir le contraste</td></tr>
+  </table>
+
+  <div class="info-box">
+    <strong>Niveau de correction <code>"H"</code> :</strong> Essentiel pour les QR codes imprimés
+    sur des matières comme les étiquettes de vêtements, susceptibles d'être froissées ou partiellement
+    occultées. Le niveau H permet de lire le code même avec 30 % des modules endommagés.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 5 · INTERFACES ═══════════════════════════ -->
+<div class="section page-break" id="ui">
+  <h2 class="section-title">5 · Interfaces utilisateur</h2>
+
+  <h3>5.1 Étape 5 du wizard de création produit</h3>
+  <p>Fichier : <code>src/routes/products.new.tsx</code> (ligne 464)</p>
+  <p>
+    Après la publication du produit, le wizard affiche le QR Code généré avec deux actions :
+    copier le lien et télécharger le QR en SVG.
+  </p>
+  <pre><code>// Extrait simplifié du wizard
+const url = nfcUrl(nfcId);
+
+&lt;div id="qr-preview"&gt;
+  &lt;QRCodeSVG value={url} size={220} level="H" fgColor="#1B5E20" /&gt;
+&lt;/div&gt;
+
+&lt;button onClick={() =&gt; navigator.clipboard.writeText(url)}&gt;
+  Copier le lien
+&lt;/button&gt;
+
+&lt;button onClick={downloadQR}&gt;
+  Télécharger le QR Code
+&lt;/button&gt;</code></pre>
+
+  <h3>5.2 Page de détail produit — onglet NFC</h3>
+  <p>Fichier : <code>src/routes/products.$id.index.tsx</code> (ligne 187)</p>
+  <p>
+    La page de détail d'un produit dans l'interface admin contient un onglet "NFC/QR" qui affiche
+    un aperçu du QR Code (taille 180 px).
+  </p>
+  <pre><code>const nfcLink = nfcUrl(product.id);
+
+&lt;QRCodeSVG value={nfcLink} size={180} level="H" fgColor="#1B5E20" /&gt;
+&lt;p&gt;{nfcLink}&lt;/p&gt;</code></pre>
+
+  <h3>5.3 Page de gestion NFC complète</h3>
+  <p>Fichier : <code>src/routes/products.$id.nfc.tsx</code></p>
+  <p>
+    C'est la page principale de gestion du QR Code et NFC d'un produit. Elle offre toutes
+    les fonctionnalités avancées.
+  </p>
+
+  <pre><code>// QR Code grande taille (240px) avec identifiant DOM pour le téléchargement
+&lt;div id="qr-big"&gt;
+  &lt;QRCodeSVG value={currentUrl} size={240} level="H" fgColor="#1B5E20" /&gt;
+&lt;/div&gt;</code></pre>
+
+  <p>Fonctionnalités disponibles sur cette page :</p>
+  <ul style="padding-left:20px;margin:8px 0;">
+    <li style="margin:4px 0">Affichage du QR Code (240 px)</li>
+    <li style="margin:4px 0">Copie du lien dans le presse-papiers</li>
+    <li style="margin:4px 0">Téléchargement du QR Code en SVG</li>
+    <li style="margin:4px 0">Écriture sur sticker NFC (Android)</li>
+    <li style="margin:4px 0">Génération d'un Shortcut iOS</li>
+    <li style="margin:4px 0">Régénération du lien (invalide l'ancien QR)</li>
+    <li style="margin:4px 0">Historique des liens générés</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════ 6 · DOWNLOAD ═════════════════════════════ -->
+<div class="section page-break" id="download">
+  <h2 class="section-title">6 · Téléchargement du QR Code (SVG)</h2>
+  <p>Fichier : <code>src/routes/products.$id.nfc.tsx</code> (lignes 111–120)</p>
+  <p>
+    Le QR Code est rendu en SVG dans le DOM. La fonction de téléchargement sérialise ce SVG
+    en un fichier téléchargeable sans passer par le serveur.
+  </p>
+
+  <pre><code>const download = () => {
+  // Sélectionner le SVG dans le DOM (le div#qr-big contient le SVG généré)
+  const svg = document.querySelector("#qr-big svg");
+  if (!svg) return;
+
+  // Sérialiser le SVG en chaîne XML
+  const blob = new Blob(
+    [new XMLSerializer().serializeToString(svg)],
+    { type: "image/svg+xml" }
+  );
+
+  // Créer un lien temporaire et déclencher le téléchargement
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `naturalink-${id}.svg`; // Nom du fichier
+  a.click();
+
+  toast.success("QR Code téléchargé");
+};</code></pre>
+
+  <div class="info-box">
+    <strong>Pourquoi SVG ?</strong> Le format SVG est vectoriel : il peut être agrandi sans
+    perte de qualité, ce qui est idéal pour l'impression sur étiquettes ou l'intégration dans
+    des fichiers de PAO (Illustrator, Figma, Inkscape…).
+  </div>
+
+  <div class="warn-box">
+    <strong>Alternative PNG :</strong> Si vous avez besoin d'un PNG, utilisez
+    <code>&lt;QRCodeCanvas&gt;</code> à la place de <code>&lt;QRCodeSVG&gt;</code>,
+    puis appelez <code>canvas.toDataURL("image/png")</code>.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 7 · NFC ══════════════════════════════════ -->
+<div class="section page-break" id="nfc">
+  <h2 class="section-title">7 · Écriture NFC sur sticker (optionnel)</h2>
+  <p>
+    En complément du QR Code, NaturaLink permet de programmer des stickers NFC physiques avec
+    la même URL. Un consommateur peut alors scanner le produit avec son téléphone sans avoir
+    à ouvrir une caméra.
+  </p>
+
+  <h3>7.1 Android — Web NFC API (<code>NDEFReader</code>)</h3>
+  <p>Fichier : <code>src/routes/products.$id.nfc.tsx</code> (lignes 82–108)</p>
+  <pre><code>const writeNfc = async () => {
+  // Vérification du support navigateur
+  if (!("NDEFReader" in window)) {
+    toast.error("NFC non supporté — utilisez Chrome sur Android");
+    return;
+  }
+
+  const ctrl = new AbortController();
+  nfcAbort.current = ctrl;
+  setNfcWriting(true);
+
+  try {
+    const ndef = new (window as any).NDEFReader();
+
+    await ndef.write(
+      // Écriture d'un record de type URL
+      { records: [{ recordType: "url", data: currentUrl }] },
+      { signal: ctrl.signal }
+    );
+
+    toast.success("Sticker NFC programmé avec succès !");
+  } catch (err: any) {
+    if (err.name === "AbortError")
+      toast.info("Programmation annulée");
+    else if (err.name === "NotAllowedError")
+      toast.error("Permission NFC refusée");
+    else
+      toast.error("Erreur NFC : " + (err.message ?? "inconnue"));
+  } finally {
+    setNfcWriting(false);
+  }
+};</code></pre>
+
+  <div class="warn-box">
+    <strong>Prérequis :</strong> La Web NFC API ne fonctionne que sur Chrome pour Android (version 89+).
+    Elle n'est pas disponible sur iOS, Firefox, ou les navigateurs de bureau.
+  </div>
+
+  <h3>7.2 iOS — Apple Shortcut Generator</h3>
+  <p>Fichier : <code>src/worker.js</code> (lignes 19–60)</p>
+  <p>
+    Pour iOS, l'application génère un fichier <code>.shortcut</code> (XML plist Apple)
+    que l'utilisateur importe dans l'app Raccourcis. Ce raccourci guide ensuite l'utilisateur
+    pour écrire l'URL via l'application NFC Tools.
+  </p>
+  <pre><code>// Route : GET /api/shortcut?url={nfcUrl}&name={productName}
+// Génère un fichier .shortcut téléchargeable pour iOS
+
+app.get("/api/shortcut", (req, res) => {
+  const { url, name } = req.query;
+  // Génère un XML plist Apple Shortcuts
+  const plist = generateShortcutPlist(url, name);
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Disposition",
+    `attachment; filename="naturalink-${name}.shortcut"`);
+  res.send(plist);
+});</code></pre>
+</div>
+
+<!-- ═══════════════════════════ 8 · PAGE PUBLIQUE ════════════════════════ -->
+<div class="section page-break" id="scan">
+  <h2 class="section-title">8 · Page publique de scan</h2>
+  <p>
+    Fichier : <code>src/routes/p.$id.tsx</code><br/>
+    Route : <code>/p/:nfcId</code>
+  </p>
+  <p>
+    C'est la page que voit l'utilisateur final après avoir scanné le QR Code. Elle est 100 %
+    publique (pas d'authentification requise) et affiche les informations de traçabilité du produit.
+  </p>
+
+  <h3>Récupération du produit</h3>
+  <pre><code>// p.$id.tsx
+import { useQuery } from "@tanstack/react-query";
+import { getProductPublic } from "~/lib/api/products";
+import { logScan } from "~/lib/api/scans";
+
+// Récupération par nfcId (soit l'UUID, soit depuis nfc_url)
+const { data: product, isLoading, isError } = useQuery({
+  queryKey: ["public-product", id],
+  queryFn:  () => getProductPublic(id),
+});
+
+// Log automatique du scan au chargement
+useEffect(() => {
+  if (product?.id) logScan(product.id);
+}, [product?.id]);</code></pre>
+
+  <h3>Requête côté API</h3>
+  <pre><code>// src/lib/api/products.ts
+export async function getProductPublic(nfcId: string) {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*, producers(*)")
+    // Recherche soit par ID direct, soit par la fin de nfc_url
+    .or(`id.eq.${nfcId},nfc_url.like.%/${nfcId}`)
+    .eq("status", "active")   // Seulement les produits publiés
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}</code></pre>
+
+  <h3>Contenu affiché</h3>
+  <ul style="padding-left:20px;margin:8px 0;">
+    <li style="margin:4px 0">Photo principale du produit</li>
+    <li style="margin:4px 0">Badge "Traçabilité certifiée"</li>
+    <li style="margin:4px 0">Informations du producteur (modal bottom sheet)</li>
+    <li style="margin:4px 0">Timeline complète des étapes de traçabilité</li>
+    <li style="margin:4px 0">Description longue du produit</li>
+    <li style="margin:4px 0">Coordonnées du producteur (email, téléphone)</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════ 9 · TRACKING ═════════════════════════════ -->
+<div class="section" id="tracking">
+  <h2 class="section-title">9 · Suivi des scans</h2>
+  <p>Fichier : <code>src/lib/api/scans.ts</code></p>
+
+  <pre><code>export async function logScan(productId: string) {
+  // Appel de la fonction RPC Supabase (SECURITY DEFINER)
+  // Accessible par les utilisateurs anonymes
+  const { error } = await supabase.rpc("log_product_scan", {
+    product_id_arg: productId,
+  });
+
+  if (error) console.error("Scan log error:", error);
+}</code></pre>
+
+  <p>Cette fonction :</p>
+  <ul style="padding-left:20px;margin:8px 0;">
+    <li style="margin:4px 0">Insère une ligne dans <code>scan_logs</code> avec timestamp</li>
+    <li style="margin:4px 0">Incrémente <code>products.scan_count</code></li>
+    <li style="margin:4px 0">Fonctionne sans authentification (SECURITY DEFINER)</li>
+    <li style="margin:4px 0">Les erreurs de log n'affectent pas l'affichage de la page</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════ 10 · SÉCURITÉ ════════════════════════════ -->
+<div class="section page-break" id="security">
+  <h2 class="section-title">10 · Sécurité &amp; Row Level Security</h2>
+
+  <h3>Politiques RLS sur la table <code>products</code></h3>
+  <pre><code>-- Lecture publique : tout le monde peut lire les produits actifs
+CREATE POLICY "Public read active products"
+  ON products FOR SELECT
+  USING (status = 'active');
+
+-- Lecture admin : le producteur peut lire ses propres produits (tous statuts)
+CREATE POLICY "Owner can read own products"
+  ON products FOR SELECT
+  USING (producer_id = auth.uid());
+
+-- Écriture : seulement le producteur propriétaire
+CREATE POLICY "Owner can update own products"
+  ON products FOR UPDATE
+  USING (producer_id = auth.uid());</code></pre>
+
+  <h3>Politiques RLS sur <code>scan_logs</code></h3>
+  <pre><code>-- Insertion via RPC uniquement (pas de politique INSERT directe)
+-- La fonction log_product_scan est SECURITY DEFINER
+
+-- Lecture : seulement le propriétaire du produit peut voir ses stats
+CREATE POLICY "Owner can read own scan logs"
+  ON scan_logs FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM products
+      WHERE products.id = scan_logs.product_id
+        AND products.producer_id = auth.uid()
+    )
+  );</code></pre>
+
+  <div class="info-box">
+    <strong>Principe :</strong> Les QR codes ne contiennent que l'UUID du produit dans l'URL.
+    Aucune information sensible n'est exposée. Le mapping UUID → produit n'est accessible que
+    si le produit est actif.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 11 · ENV VARS ════════════════════════════ -->
+<div class="section" id="env">
+  <h2 class="section-title">11 · Variables d'environnement</h2>
+
+  <table>
+    <tr><th>Variable</th><th>Obligatoire</th><th>Description</th></tr>
+    <tr>
+      <td><code>VITE_NFC_BASE_URL</code></td><td>Non</td>
+      <td>Base de l'URL NFC (ex. <code>https://myapp.com/p</code>). Par défaut : <code>window.location.origin/p</code></td>
+    </tr>
+    <tr>
+      <td><code>VITE_SUPABASE_URL</code></td><td>Oui</td>
+      <td>URL du projet Supabase</td>
+    </tr>
+    <tr>
+      <td><code>VITE_SUPABASE_ANON_KEY</code></td><td>Oui</td>
+      <td>Clé anonyme Supabase pour les requêtes publiques</td>
+    </tr>
+  </table>
+
+  <pre><code># .env.local
+VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+VITE_NFC_BASE_URL=https://naturalink.app/p</code></pre>
+</div>
+
+<!-- ═══════════════════════════ 12 · FLUX COMPLET ════════════════════════ -->
+<div class="section page-break" id="flow">
+  <h2 class="section-title">12 · Flux complet (schéma d'architecture)</h2>
+
+  <div class="arch">
+╔══════════════════════════════════════════════════════════════════════╗
+║              NATURALINK — FLUX QR CODE / NFC                        ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+  ┌─────────────────────────────────────────────────────────────────┐
+  │                  INTERFACE ADMIN (Producteur)                   │
+  ├─────────────────────────────────────────────────────────────────┤
+  │                                                                  │
+  │  /products/new  (Wizard 5 étapes)                               │
+  │  ├─ Étape 1-4 : Saisie des informations produit                 │
+  │  └─ Étape 5   : Publication                                     │
+  │       ├─ uuid() → nfcId (UUID v4)                               │
+  │       ├─ nfcUrl(nfcId) → "https://app.com/p/{uuid}"            │
+  │       ├─ createProduct({ id: nfcId, nfc_url: url })             │
+  │       └─ Affiche QRCodeSVG(value=url, size=220, level="H")      │
+  │                                                                  │
+  │  /products/:id  (Détail produit)                                │
+  │  └─ Onglet NFC : QRCodeSVG(size=180) + lien vers /nfc          │
+  │                                                                  │
+  │  /products/:id/nfc  (Gestion NFC)                               │
+  │  ├─ QRCodeSVG(size=240) dans #qr-big                            │
+  │  ├─ [Copier]       → navigator.clipboard.writeText(url)         │
+  │  ├─ [Télécharger]  → SVG blob download                          │
+  │  ├─ [Écrire NFC]   → NDEFReader.write({ url })  [Android]      │
+  │  ├─ [Shortcut iOS] → GET /api/shortcut?url=...                  │
+  │  └─ [Régénérer]    → new UUID → update product.nfc_url          │
+  │                                                                  │
+  └─────────────────────────────────────────────────────────────────┘
+                              │
+               Supabase (PostgreSQL + RLS)
+                              │
+  ┌─────────────────────────────────────────────────────────────────┐
+  │  products                                                        │
+  │    id (UUID PK) · nfc_url (TEXT) · scan_count (INT) · status    │
+  │  scan_logs                                                       │
+  │    product_id (FK) · scanned_at · device_type                   │
+  │  RPC: log_product_scan(product_id) — SECURITY DEFINER           │
+  └─────────────────────────────────────────────────────────────────┘
+                              │
+  ┌─────────────────────────────────────────────────────────────────┐
+  │                  PAGE PUBLIQUE (Consommateur)                   │
+  ├─────────────────────────────────────────────────────────────────┤
+  │                                                                  │
+  │  /p/:nfcId  (Page de scan)                                      │
+  │  ├─ getProductPublic(nfcId)  →  SELECT * WHERE status='active'  │
+  │  ├─ useEffect → logScan(product.id)  →  RPC log_product_scan    │
+  │  └─ Affiche : photo, certificat, timeline, infos producteur     │
+  │                                                                  │
+  └─────────────────────────────────────────────────────────────────┘
+
+  Parcours complet :
+  ┌──────────────────────────────────────────────────────────────────┐
+  │ 1. Admin crée produit  →  UUID généré côté client (uuid lib)    │
+  │ 2. URL = VITE_NFC_BASE_URL + "/" + UUID                         │
+  │ 3. QRCodeSVG affiche le QR (SVG vectoriel dans le DOM)          │
+  │ 4. Admin télécharge le SVG  ou  programme un sticker NFC        │
+  │ 5. Sticker/QR apposé sur l'étiquette du vêtement / produit      │
+  │ 6. Consommateur scanne → navigateur ouvre /p/{uuid}             │
+  │ 7. Page récupère le produit  +  appelle log_product_scan RPC    │
+  │ 8. scan_logs ← nouveau log  /  products.scan_count += 1        │
+  │ 9. Consommateur voit les détails de traçabilité                 │
+  └──────────────────────────────────────────────────────────────────┘
+  </div>
+</div>
+
+<!-- ═══════════════════════════ 13 · FICHIERS CLÉS ═══════════════════════ -->
+<div class="section page-break" id="resume">
+  <h2 class="section-title">13 · Résumé — Fichiers clés</h2>
+
+  <table>
+    <tr>
+      <th>Fichier</th>
+      <th>Rôle</th>
+      <th>Contenu clé</th>
+    </tr>
+    <tr>
+      <td><code>package.json</code></td>
+      <td>Dépendances</td>
+      <td><code>qrcode.react</code> v4.2.0, <code>uuid</code> v13</td>
+    </tr>
+    <tr>
+      <td><code>src/lib/utils.ts</code></td>
+      <td>Utilitaire URL</td>
+      <td>Fonction <code>nfcUrl(id)</code></td>
+    </tr>
+    <tr>
+      <td><code>src/lib/api/products.ts</code></td>
+      <td>API produits</td>
+      <td><code>getProductPublic()</code>, <code>updateProduct()</code></td>
+    </tr>
+    <tr>
+      <td><code>src/lib/api/scans.ts</code></td>
+      <td>API scans</td>
+      <td><code>logScan()</code> — appel RPC Supabase</td>
+    </tr>
+    <tr>
+      <td><code>src/routes/products.new.tsx</code></td>
+      <td>Wizard création</td>
+      <td>Génération UUID + QRCodeSVG étape finale</td>
+    </tr>
+    <tr>
+      <td><code>src/routes/products.$id.index.tsx</code></td>
+      <td>Détail produit</td>
+      <td>Aperçu QR (180 px) dans onglet NFC</td>
+    </tr>
+    <tr>
+      <td><code>src/routes/products.$id.nfc.tsx</code></td>
+      <td>Gestion NFC</td>
+      <td>QR 240 px, download SVG, NDEFReader, régénération</td>
+    </tr>
+    <tr>
+      <td><code>src/routes/p.$id.tsx</code></td>
+      <td>Page publique scan</td>
+      <td>Lookup produit + logScan au chargement</td>
+    </tr>
+    <tr>
+      <td><code>src/routes/nfc.tsx</code></td>
+      <td>Liste NFC</td>
+      <td>Tableau de tous les liens NFC avec recherche</td>
+    </tr>
+    <tr>
+      <td><code>src/worker.js</code></td>
+      <td>Edge function</td>
+      <td>Génération XML plist Shortcut Apple iOS</td>
+    </tr>
+    <tr>
+      <td><code>supabase/migrations/001_initial_schema.sql</code></td>
+      <td>Schéma BDD</td>
+      <td>Tables <code>products</code> et <code>scan_logs</code></td>
+    </tr>
+    <tr>
+      <td><code>supabase/migrations/005_fix_nfc_url_column.sql</code></td>
+      <td>Migration</td>
+      <td>Conversion <code>nfc_url</code> en colonne TEXT simple</td>
+    </tr>
+    <tr>
+      <td><code>supabase/migrations/007_public_scan_rpc.sql</code></td>
+      <td>Fonction SQL</td>
+      <td><code>log_product_scan()</code> — SECURITY DEFINER</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════ 14 · GUIDE ADAPTATION ════════════════════ -->
+<div class="section page-break" id="adapt">
+  <h2 class="section-title">14 · Guide d'adaptation pour un projet similaire</h2>
+  <p>
+    Ce guide s'adresse à toute personne souhaitant implémenter un système de QR codes uniques
+    pour ses produits (vêtements, cosmétiques, produits artisanaux…) en s'inspirant de NaturaLink.
+  </p>
+
+  <h3>Étape 1 — Installer les dépendances</h3>
+  <pre><code>npm install qrcode.react uuid
+npm install -D @types/uuid</code></pre>
+
+  <h3>Étape 2 — Préparer la base de données</h3>
+  <pre><code>-- Table produits (simplifié)
+CREATE TABLE products (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT NOT NULL,
+  description TEXT,
+  qr_url      TEXT,          -- URL complète du QR Code
+  scan_count  INTEGER DEFAULT 0,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- Table logs de scans
+CREATE TABLE scan_logs (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id) ON DELETE CASCADE,
+  scanned_at TIMESTAMPTZ DEFAULT now()
+);</code></pre>
+
+  <h3>Étape 3 — Créer la fonction utilitaire d'URL</h3>
+  <pre><code>// src/lib/utils.ts
+export function productQrUrl(productId: string): string {
+  const base = import.meta.env.VITE_APP_BASE_URL ?? window.location.origin;
+  return `${base}/products/public/${productId}`;
+}</code></pre>
+
+  <h3>Étape 4 — Générer le QR Code à la création</h3>
+  <pre><code>import { v4 as uuidv4 } from "uuid";
+import { productQrUrl } from "~/lib/utils";
+
+// Lors de la soumission du formulaire
+const productId = uuidv4();
+const qrUrl = productQrUrl(productId);
+
+await db.insert("products").values({
+  id:       productId,
+  name:     formData.name,
+  qr_url:   qrUrl,
+  // ... autres champs
+});</code></pre>
+
+  <h3>Étape 5 — Afficher le QR Code</h3>
+  <pre><code>import { QRCodeSVG } from "qrcode.react";
+
+function ProductQRCode({ productId }: { productId: string }) {
+  const url = productQrUrl(productId);
+  return (
+    &lt;div id="qr-container"&gt;
+      &lt;QRCodeSVG
+        value={url}
+        size={240}
+        level="H"          // Recommandé pour impression
+        fgColor="#000000"  // Couleur de votre charte
+      /&gt;
+      &lt;p&gt;{url}&lt;/p&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+
+  <h3>Étape 6 — Télécharger le QR Code en SVG</h3>
+  <pre><code>function downloadQR(productId: string) {
+  const svg = document.querySelector("#qr-container svg");
+  if (!svg) return;
+
+  const blob = new Blob(
+    [new XMLSerializer().serializeToString(svg)],
+    { type: "image/svg+xml" }
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `qr-${productId}.svg`;
+  a.click();
+}</code></pre>
+
+  <h3>Étape 7 — Créer la page publique de scan</h3>
+  <pre><code>// Route : /products/public/:productId
+async function PublicProductPage({ productId }: { productId: string }) {
+  const product = await db
+    .select()
+    .from("products")
+    .where("id = ?", productId)
+    .single();
+
+  // Logger le scan
+  await db.rpc("log_scan", { product_id: productId });
+
+  return &lt;ProductDetails product={product} /&gt;;
+}</code></pre>
+
+  <h3>Points d'attention importants</h3>
+
+  <table>
+    <tr><th>Point</th><th>Recommandation</th></tr>
+    <tr>
+      <td>Niveau de correction QR</td>
+      <td>Toujours utiliser <code>level="H"</code> pour les impressions sur textile ou packaging</td>
+    </tr>
+    <tr>
+      <td>Format du QR</td>
+      <td>SVG pour l'impression (vectoriel), PNG/Canvas pour les aperçus web</td>
+    </tr>
+    <tr>
+      <td>URL de base</td>
+      <td>Utiliser une variable d'environnement pour pouvoir changer de domaine sans régénérer tous les QR</td>
+    </tr>
+    <tr>
+      <td>UUID côté client</td>
+      <td>Générer l'UUID côté client permet d'afficher le QR avant même de contacter le serveur</td>
+    </tr>
+    <tr>
+      <td>Régénération de QR</td>
+      <td>Permettre la régénération (nouveau UUID) mais conserver l'historique des anciens liens</td>
+    </tr>
+    <tr>
+      <td>Sécurité</td>
+      <td>Ne mettre dans l'URL que l'UUID — jamais de données sensibles encodées dans le QR</td>
+    </tr>
+    <tr>
+      <td>Tracking</td>
+      <td>Logger les scans via une fonction SECURITY DEFINER pour autoriser les utilisateurs anonymes</td>
+    </tr>
+  </table>
+
+  <hr class="light"/>
+  <div class="info-box">
+    <strong>Résumé en 3 lignes :</strong><br/>
+    1. Chaque produit reçoit un <code>UUID</code> unique → construit une URL de la forme <code>/p/{uuid}</code>.<br/>
+    2. <code>qrcode.react</code> génère le QR en SVG dans le navigateur, téléchargeable sans serveur.<br/>
+    3. La page publique <code>/p/{uuid}</code> récupère le produit et log le scan de façon anonyme.
+  </div>
+</div>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════════════ -->
+<div class="section" style="border-top:2px solid var(--green-border); text-align:center; color:var(--gray-mid); font-size:9pt; padding: 24px 72px;">
+  <p>
+    <strong style="color:var(--green-dark)">NaturaLink Traceability Hub</strong> ·
+    Documentation générée en Juin 2026 ·
+    Implémentation : React 19, TanStack Start, qrcode.react, Supabase
+  </p>
+</div>
+
+</body>
+</html>
